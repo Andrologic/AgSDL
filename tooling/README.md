@@ -139,3 +139,6 @@ The inspect report includes a content fingerprint. It hashes the UTF-8 JSON
 encoding of the files inventory with sorted keys, integer sizes, literal
 Unicode, and no formatting whitespace. The fingerprint stays the same when an
 author adds history to an otherwise identical snapshot.
+
+The [host settings prototype](../spec/prototypes/host-settings.md) exercises
+archive exchange and Git checkout with an application's presentation file.

@@ -19,6 +19,9 @@ EXAMPLE = TOOLING.parent / "examples/review-project"
 sys.path.insert(0, str(TOOLING))
 from agsdl import archive as archive_tool
 
+PRESENTATION_PROJECT = TOOLING.parent / "examples/prototypes/presentation-project"
+HINT_FILE = "hosts/com.macro.desktop/presentation.json"
+
 
 class ArchiveTest(unittest.TestCase):
     def setUp(self):
@@ -142,6 +145,99 @@ class ArchiveTest(unittest.TestCase):
             self.assertTrue(flags[executable]["executable"])
         self.assertEqual((target / ".agsdl-executables").read_bytes(), b"Authored content")
         self.assertEqual(json.loads(self.cli("inspect", repacked).stdout)["contentSha256"], expected)
+
+    def test_presentation_round_trip_without_git_or_host_decoder(self):
+        project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        original = (project / HINT_FILE).read_bytes()
+        (project / HINT_FILE).with_name("local.json").write_bytes(b"local preferences")
+        no_git = dict(os.environ, PATH=str(self.base / "empty-path"))
+        self.cli("pack", project, self.archive, env=no_git)
+        index = json.loads(self.cli("inspect", self.archive, env=no_git).stdout)["inventory"]
+        self.assertEqual(index["archiveFormat"], "agsdl-archive-prototype-host-settings")
+        self.assertEqual(set(index["files"]), {"agsdl.json", HINT_FILE})
+        self.assertEqual(index["files"][HINT_FILE], {
+            "size": len(original), "sha256": hashlib.sha256(original).hexdigest(), "executable": False})
+        relay = self.base / "relay"
+        self.cli("unpack", self.archive, relay, env=no_git)
+        second = self.base / "relayed.agsdl"
+        self.cli("pack", relay, second, env=no_git)
+        self.assertEqual(second.read_bytes(), self.archive.read_bytes())
+        with archive_tool.open_archive(second) as received:
+            path = received.root / received.presentation_files["com.macro.desktop"]
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(json.loads(path.read_bytes())["entryMessageHint"],
+                             "Which change should the reviewer check?")
+            manifest = json.loads((project / "agsdl.json").read_bytes())
+            expected = {key: manifest[key] for key in ("contract", "id", "agents")}
+            self.assertEqual(received.document, expected)
+
+        self.rewrite(lambda entries: [(info, data.upper() if info.filename == "project/" + HINT_FILE else data)
+                                      for info, data in entries])
+        self.reject()
+
+    @unittest.skipUnless(shutil.which("git"), "Git is required for history")
+    def test_history_restores_each_revisions_presentation(self):
+        project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        original = (project / HINT_FILE).read_bytes()
+        store = self.base / "versions.bundle"
+        first = self.cli("version", project, store, "-m", "First hint").stdout.strip()
+        updated = b'{"entryMessageHint":"Which release should the reviewer check?"}\n'
+        (project / HINT_FILE).write_bytes(updated)
+        self.cli("version", project, store, "-m", "Change only the hint")
+        self.cli("pack", project, self.archive, "--history", store)
+        restored = self.base / "restored"
+        self.cli("unpack", self.archive, restored, "--with-history")
+        self.assertEqual((restored / HINT_FILE).read_bytes(), updated)
+        clone = self.base / "history"
+        subprocess.run(["git", "clone", "-b", "versions", str(restored / ".agsdl-history.bundle"),
+                        str(clone)], check=True, capture_output=True)
+        old = subprocess.run(["git", "-C", str(clone), "show", f"{first}:{HINT_FILE}"],
+                             check=True, capture_output=True)
+        self.assertEqual(old.stdout, original)
+
+        # A format 1 snapshot can still have an experimental ancestor in its bundle.
+        manifest_path = project / "agsdl.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        del manifest["presentationHosts"]
+        manifest["projectFormat"] = "agsdl-project-1"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.cli("version", project, store, "-m", "Remove the presentation")
+        mixed = self.base / "mixed.agsdl"
+        self.cli("pack", project, mixed, "--history", store)
+        index = json.loads(self.cli("inspect", mixed).stdout)["inventory"]
+        self.assertEqual(index["archiveFormat"], "agsdl-archive-prototype-host-settings")
+        self.assertNotIn(HINT_FILE, index["files"])
+        self.cli("unpack", mixed, self.base / "mixed", "--with-history")
+
+    def test_presentation_is_separate_from_project_inputs(self):
+        project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        manifest_path = project / "agsdl.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        for change in ({"projectFormat": "agsdl-project-1"}, {"presentationHosts": ["../local"]},
+                       {"presentationHosts": ["org.missing"]}, {"content": {"hint": {"uri": HINT_FILE}}}):
+            with self.subTest(change=change):
+                manifest_path.write_text(json.dumps({**manifest, **change}), encoding="utf-8")
+                self.cli("pack", project, self.archive, ok=False)
+                self.assertFalse(self.archive.exists())
+
+    def test_presentation_inventory_rejects_executable_mode_and_format_mismatch(self):
+        project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        for field in ("executable", "archiveFormat"):
+            with self.subTest(field=field):
+                self.cli("pack", project, self.archive)
+                def change(entries):
+                    for info, data in entries:
+                        if info.filename == "archive.json":
+                            index = json.loads(data)
+                            if field == "executable":
+                                index["files"][HINT_FILE][field] = True
+                            else:
+                                index[field] = "agsdl-archive-1"
+                            data = json.dumps(index).encode()
+                        yield info, data
+                self.rewrite(change)
+                self.reject()
+                self.archive.unlink()
 
     def test_only_declared_files_and_complete_skill_directory(self):
         manifest_path = self.project / "agsdl.json"

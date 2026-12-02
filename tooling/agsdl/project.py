@@ -14,6 +14,16 @@ from .validator import DOCUMENT_SCHEMA, SCHEMA_DIR, Report, validate_document
 MANIFEST = "agsdl.json"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project.schema.json"),
                        {"agsdl.schema.json": DOCUMENT_SCHEMA})
+PRESENTATION_FORMAT = "agsdl-project-prototype-host-settings"
+PRESENTATION_SCHEMA = SchemaChecker({
+    **SCHEMA.root,
+    "required": [*SCHEMA.root["required"], "presentationHosts"],
+    "properties": {
+        **SCHEMA.root["properties"],
+        "projectFormat": {"const": PRESENTATION_FORMAT},
+        "presentationHosts": jsoninput.load(Path(SCHEMA_DIR) / "prototypes/presentation-hosts.schema.json"),
+    },
+}, SCHEMA.references)
 SECTIONS = ("agents", "compositions", "content", "skills", "mcpServers")
 
 
@@ -31,6 +41,7 @@ class Project:
     _spellings: dict = field(default_factory=dict, repr=False)
     _file_observer: object = field(default=None, repr=False)
     _json_reader: object = field(default=None, repr=False)
+    presentation_files: dict = field(default_factory=dict)
 
     def location(self, where):
         """Locate a document JSON pointer in the file that supplied it."""
@@ -41,7 +52,7 @@ class Project:
             prefix = prefix.rpartition("/")[0]
         return f"{self.origins.get(prefix, MANIFEST)}#{where[len(prefix):]}"
 
-    def local_file(self, owner, name):
+    def local_file(self, owner, name, *, presentation=False):
         if (not name or name.startswith("/") or "\\" in name
                 or re.match(r"[A-Za-z][A-Za-z0-9+.\-]*:", name)
                 or any(ord(c) < 32 for c in name)):
@@ -53,6 +64,11 @@ class Project:
             relative = target.relative_to(self.root)
         except (ValueError, OSError, RuntimeError):
             raise ProjectError(f"{owner}: path outside project or unresolvable: {name!r}") from None
+        if self.presentation_files:
+            if presentation and relative.as_posix() != name:
+                raise ProjectError(f"{owner}: presentation file resolves to another path: {name!r}")
+            if not presentation and relative.parts and relative.parts[0].casefold() == "hosts":
+                raise ProjectError(f"{owner}: project reference into presentation files: {name!r}")
         if not target.is_file():
             raise ProjectError(f"{owner}: expected a regular project file: {name!r}")
         for part in (relative, *relative.parents):
@@ -151,7 +167,13 @@ def load_project(path, *, _file_observer=None, _json_reader=None):
 
 
 def _assemble(project, manifest):
-    check_shape(SCHEMA, manifest, lambda where: MANIFEST + "#" + where)
+    prototype = isinstance(manifest, dict) and manifest.get("projectFormat") == PRESENTATION_FORMAT
+    check_shape(PRESENTATION_SCHEMA if prototype else SCHEMA, manifest, lambda where: MANIFEST + "#" + where)
+    if prototype:
+        project.presentation_files = {host: f"hosts/{host}/presentation.json"
+                                      for host in manifest["presentationHosts"]}
+        for path in project.presentation_files.values():
+            project.local_file(Path(MANIFEST), path, presentation=True)
     doc = project.document
     doc.update({k: manifest[k] for k in ("contract", "id", "title", "description") if k in manifest})
     components = []

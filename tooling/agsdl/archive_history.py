@@ -328,7 +328,7 @@ class _Repository:
             if tree not in self.verified_trees:
                 blobs, directories = self.tree_entries(tree)
                 self.verified_trees[tree] = self.validate_project_tree(blobs, directories, cache)
-            current_id = self.verified_trees[tree]
+            current_id, _ = self.verified_trees[tree]
             if project_id is None:
                 project_id = current_id
             elif current_id != project_id:
@@ -360,7 +360,7 @@ class _Repository:
             spellings[key] = name
             files += kind == b"blob"
             if kind == b"blob":
-                blobs.append((name, oid))
+                blobs.append((name, oid, mode))
             else:
                 directories.add(key)
             if files > MAX_FILES or len(spellings) > MAX_PATHS:
@@ -370,7 +370,7 @@ class _Repository:
     def validate_project_tree(self, blobs, directories, cache):
         with tempfile.TemporaryDirectory(dir=self.directory) as directory:
             root = Path(directory)
-            missing = list(dict.fromkeys(oid for _, oid in blobs if not (cache / oid.decode("ascii")).exists()))
+            missing = list(dict.fromkeys(oid for _, oid, _ in blobs if not (cache / oid.decode("ascii")).exists()))
             batch = self.run("cat-file", "--batch", data=b"".join(oid + b"\n" for oid in missing),
                              output_limit=_MAX_EXPANDED + 1024 * 1024) if missing else b""
             position = 0
@@ -383,9 +383,9 @@ class _Repository:
                 position = end + 1
                 (cache / oid.decode("ascii")).write_bytes(batch[position:position + size])
                 position += size + 1
-            if sum((cache / oid.decode("ascii")).stat().st_size for _, oid in blobs) > _MAX_EXPANDED:
+            if sum((cache / oid.decode("ascii")).stat().st_size for _, oid, _ in blobs) > _MAX_EXPANDED:
                 raise ValueError("history tree exceeds the expansion limit")
-            for name, oid in blobs:
+            for name, oid, _ in blobs:
                 path = root.joinpath(*name.split("/"))
                 path.parent.mkdir(parents=True, exist_ok=True)
                 try:
@@ -401,8 +401,11 @@ class _Repository:
                 current_id = project.document["id"]
             except (OSError, jsoninput.InputError, KeyError, TypeError) as error:
                 raise ValueError(f"invalid project in history: {error}") from error
-            if set(selected) != {name for name, _ in blobs}:
+            if set(selected) != {name for name, _, _ in blobs}:
                 raise ValueError("history tree does not match the selected project files")
+            executable = {name for name, _, mode in blobs if mode == b"100755"}
+            if executable.intersection(project.presentation_files.values()):
+                raise ValueError("history contains an executable presentation file")
             expected_directories = set()
             for name in selected:
                 parts = name.split("/")
@@ -410,7 +413,7 @@ class _Repository:
                                             for i in range(1, len(parts)))
             if directories != expected_directories:
                 raise ValueError("history contains a directory without selected files")
-            return current_id
+            return current_id, bool(project.presentation_files)
 
     def select(self, tip, requested):
         if requested is None:
@@ -546,6 +549,12 @@ def record_version(snapshot: Path, bundle: Path, message: str, parent=None, *, f
 
 def verify_history(bundle: Path, snapshot: Path, expected=None, *, executables=None) -> str:
     """Verify a selected reachable commit against a private snapshot."""
+    commit, _ = verify_history_formats(bundle, snapshot, expected, executables=executables)
+    return commit
+
+
+def verify_history_formats(bundle, snapshot, expected=None, *, executables=None):
+    """Return the verified tip and whether any reachable tree uses presentation files."""
     snapshot, bundle = _paths(snapshot, bundle)
     if expected is not None:
         _check_oid(expected)
@@ -558,4 +567,4 @@ def verify_history(bundle: Path, snapshot: Path, expected=None, *, executables=N
         recorded = repo.run("rev-parse", selected + "^{tree}").strip().decode("ascii")
         if actual != recorded:
             raise ValueError("history tree does not match snapshot files and modes")
-        return selected
+        return selected, any(presentation for _, presentation in repo.verified_trees.values())
