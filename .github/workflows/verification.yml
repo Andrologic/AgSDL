@@ -44,3 +44,6 @@ jobs:
           python-version: '3.x'
       - name: Check archive CLI round trips with and without Git
         run: python -m unittest discover -s tooling/tests -p test_archive.py
+      - name: Check portable archive names
+        working-directory: tooling/tests
+        run: python -m unittest -v test_archive_files.ArchiveFilesTest.test_portable_names
