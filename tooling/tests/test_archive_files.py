@@ -84,11 +84,12 @@ class ArchiveFilesTest(unittest.TestCase):
 
     def test_portable_names(self):
         for name in ("", "/a", "a//b", "a/../b", "a/./b", "a\\b", "C:foo", "nul.txt",
+                     "nul .md", "CON .txt", "com1  .tar.gz/notes.md",
                      "COM¹.txt", "a/aux", "name.", "name ", "x\x7f", ".GIT/config",
                      "a/.env", "a/.ENV.local", "a/.AgSDL-history.bundle"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 check_portable_name(name)
-        for name in ("a/b.txt", ".env-example", "normal/é.txt"):
+        for name in ("a/b.txt", ".env-example", "normal/é.txt", "notes .md", "con notes.txt"):
             check_portable_name(name)
 
     def test_skill_tree_rejects_private_special_and_colliding_entries(self):

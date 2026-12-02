@@ -40,6 +40,8 @@ every selected script, instruction and skill file.
 Use relative paths with UTF-8 names separated by `/`. Reject empty, dot
 and parent components, trailing spaces and dots, Unicode category C characters,
 Windows reserved device names and the characters `< > : " \\ | ? *`.
+To check for a device name, compare the text before the first dot (or the
+whole component if it has no dot), ignoring case and trailing ASCII spaces.
 Reject paths that collide after case folding and NFC normalization, including
 ancestor directories. An archive path can have up to 64 components, 255 UTF-8
 bytes per component and 4096 bytes in total, measured from the project root.

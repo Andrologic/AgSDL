@@ -13,7 +13,7 @@ from .project import load_project
 from .validator import validate_document
 
 
-_RESERVED = re.compile(r"^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])(?:\..*)?$", re.I)
+_RESERVED = re.compile(r"con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³]", re.I)
 MAX_FILES = 8192
 MAX_PATHS = 16384
 MAX_JSON = 1024 * 1024
@@ -28,10 +28,11 @@ def check_portable_name(name: str):
         raise ValueError("portable path exceeds depth or length limit")
     for part in name.split("/"):
         folded = part.casefold()
+        stem = part.partition(".")[0].rstrip(" ")
         if (not part or part in (".", "..") or part[-1] in " ."
                 or any(c in '<>:"\\|?*' or unicodedata.category(c).startswith("C") for c in part)
                 or len(part.encode("utf-8")) > 255
-                or _RESERVED.match(part) or folded in (".git", ".env", ".agsdl-history.bundle")
+                or _RESERVED.fullmatch(stem) or folded in (".git", ".env", ".agsdl-history.bundle")
                 or folded.startswith(".env.")):
             raise ValueError(f"invalid portable path: {name!r}")
 
