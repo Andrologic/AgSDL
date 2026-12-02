@@ -18,6 +18,7 @@ TOOLING = Path(__file__).resolve().parents[1]
 EXAMPLE = TOOLING.parent / "examples/review-project"
 sys.path.insert(0, str(TOOLING))
 from agsdl import archive as archive_tool
+from agsdl import validate_path
 
 PRESENTATION_PROJECT = TOOLING.parent / "examples/prototypes/presentation-project"
 HINT_FILE = "hosts/com.macro.desktop/presentation.json"
@@ -219,6 +220,19 @@ class ArchiveTest(unittest.TestCase):
                 manifest_path.write_text(json.dumps({**manifest, **change}), encoding="utf-8")
                 self.cli("pack", project, self.archive, ok=False)
                 self.assertFalse(self.archive.exists())
+
+    def test_presentation_host_must_be_portable_before_opening_its_file(self):
+        project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        entry = project / "agsdl.json"
+        manifest = json.loads(entry.read_bytes())
+        manifest["presentationHosts"] = ["aux.example"]
+        entry.write_text(json.dumps(manifest), encoding="utf-8")
+        for path in (project, entry):
+            with self.subTest(path=path):
+                report = validate_path(path)
+                self.assertFalse(report.valid)
+                self.assertIn("invalid portable path", report.diagnostics[0]["message"])
+        self.assertIn("invalid portable path", self.cli("pack", project, self.archive, ok=False).stderr)
 
     def test_presentation_inventory_rejects_executable_mode_and_format_mismatch(self):
         project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")

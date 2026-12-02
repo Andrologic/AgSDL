@@ -145,6 +145,7 @@ class SchemaChecker:
             errors.append((pointer(path), f"expected at least {schema['minItems']} items"))
         if "maxItems" in schema and len(value) > schema["maxItems"]:
             errors.append((pointer(path), f"expected at most {schema['maxItems']} items"))
+            return
         if schema.get("uniqueItems"):
             for i in range(len(value)):
                 for j in range(i):

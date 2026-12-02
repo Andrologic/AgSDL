@@ -16,7 +16,8 @@ Each uses the lowercase, dotted [ID syntax](../../schema/prototypes/presentation
 and must form a portable directory name. For each ID, the project declares
 exactly one regular file, `hosts/<id>/presentation.json`. Files beside it
 are local. The project reader exposes the declared paths separately from the
-assembled AgSDL document and rejects project references into this directory.
+assembled AgSDL document. The resolved manifest and all project inputs must
+be outside the top-level `hosts/` directory.
 
 The application selects the display fields it exports and validates them
 when importing its own file. For Macro, the fixture selects only the hint.
