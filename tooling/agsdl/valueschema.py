@@ -94,8 +94,8 @@ def descend(schema, path):
                 return None, None
             node = declared[part]
         elif kind == "array" and is_index(part):
-            if "maxItems" in node and int(part) >= node["maxItems"]:
-                return False, f"index {int(part)} is beyond the {node['maxItems']} items the list may have"
+            if "maxItems" in node and part >= node["maxItems"]:
+                return False, f"index {part} is beyond the {node['maxItems']} items the list may have"
             node = node.get("items")
         else:
             return False, f"cannot select {part!r} in a value of type {kind}"

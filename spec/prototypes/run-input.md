@@ -48,8 +48,10 @@ separate typed value in that case is a launch error.
 
 The accepted value belongs to one run. Every visit, parallel branch and
 resumed activation reads the same snapshot. A host that supports resumption
-must retain that snapshot with the run. Agents receive selected values through
-explicit message resources.
+must retain that snapshot with the run. On an authored route, agents receive
+selected values through explicit message resources. The experiment leaves open
+how the host puts a typed value in the initial message when the entry itself
+is an agent.
 
 ## Read the value
 

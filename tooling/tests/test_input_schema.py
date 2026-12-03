@@ -1,6 +1,7 @@
 """Tests for the isolated run-input validation experiment."""
 
 import copy
+from decimal import Decimal
 import os
 import sys
 import unittest
@@ -54,6 +55,15 @@ class InputSchemaTest(unittest.TestCase):
         self.assertTrue(any(d["code"] == "SCHEMA" for d in errors(validate_prototype(doc, {}))))
         del doc["flow"]["input"]
         self.assertTrue(any(d["code"] == "MESSAGE_PATH" for d in errors(validate_prototype(doc, {}))))
+
+    def test_large_exponent_index_reports_the_selection_path(self):
+        doc = document()
+        operand = doc["flow"]["steps"]["call"]["arguments"]["arg"]
+        operand["input"] = ["optional", Decimal("1e10000")]
+        problems = errors(validate_prototype(doc, {}))
+        self.assertEqual([(d["code"], d["path"]) for d in problems],
+                         [("MESSAGE_PATH", "/flow/steps/call/arguments/arg/input")])
+        self.assertIn("index 1E+10000 is beyond", problems[0]["message"])
 
     def test_resources_and_flow_error(self):
         doc = document()
