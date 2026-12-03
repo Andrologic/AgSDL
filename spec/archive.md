@@ -12,9 +12,11 @@ without encryption or a ZIP comment. The only root entries are `archive.json`
 and the optional `history.bundle`. Store the original project files beneath
 `project/`, including `project/agsdl.json`. Directories are implicit.
 
-`archive.json` uses [strict JSON](document.md#json-input) and the
-[inventory schema](../schema/archive.schema.json). Its `archiveFormat` is
-`agsdl-archive-1`. The `files` map keys are paths relative to `project/`.
+`archive.json` uses [strict JSON](document.md#json-input) and the inventory
+schema for [format 1](../schema/archive.schema.json) or
+[format 2](../schema/archive-2.schema.json). Its `archiveFormat` is
+`agsdl-archive-1` or `agsdl-archive-2`, respectively.
+The `files` map keys are paths relative to `project/`.
 Each value gives the uncompressed byte length, lowercase hexadecimal SHA-256
 of the exact bytes, and a boolean `executable` flag. Restore the executable
 bit on filesystems that support it. `archive.json` excludes itself from the
@@ -29,6 +31,9 @@ skill contributes every regular file under the directory containing its
 entry file. That directory must be inside the project and distinct from its
 root. Preserve authored bytes, names and relative references. Deduplicate a
 file reached more than once. An external reference stays in its source file.
+Include declared [host presentation files](project.md#host-presentation-files)
+in the inventory and preserve their bytes. Their executable flag MUST be
+false in the inventory and their mode MUST be `100644` in Git.
 
 Ignore unrelated files. Reject a selected symlink or special file, including
 a symlink in a selected path. Reject a selected path containing a component
@@ -69,6 +74,20 @@ Extracting a snapshot reads data. It never starts a flow, loads a skill into
 an agent, installs software or retrieves external content. A reader without Git
 can verify the bundle as opaque bytes and open the snapshot. A reader importing
 the history must additionally verify its Git contents.
+
+Format 1 admits only project format 1. Format 2 admits project formats 1
+and 2 and the experimental project marker, both in the snapshot and in
+each included revision. Writers use archive format 1 if the snapshot and
+all included revisions use project format 1. Otherwise they use archive
+format 2. Selecting a format never rewrites a manifest or a Git commit.
+
+Format 2 readers also accept existing
+`agsdl-archive-prototype-host-settings` archives. Those archives admit
+project format 1 and the experimental project marker. When verifying an
+experimental bundle, at least one reachable revision must use the
+experimental project marker. An experimental archive without a bundle
+requires an experimental snapshot. A snapshot-only reader checks the
+snapshot's format. A history reader also checks every reachable revision.
 
 For reproducible snapshot exports, the reference tool sorts the entries,
 uses a fixed ZIP timestamp and records only the executable bit from the source

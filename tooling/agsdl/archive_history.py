@@ -413,7 +413,7 @@ class _Repository:
                                             for i in range(1, len(parts)))
             if directories != expected_directories:
                 raise ValueError("history contains a directory without selected files")
-            return current_id, bool(project.presentation_files)
+            return current_id, project.format_level
 
     def select(self, tip, requested):
         if requested is None:
@@ -554,7 +554,7 @@ def verify_history(bundle: Path, snapshot: Path, expected=None, *, executables=N
 
 
 def verify_history_formats(bundle, snapshot, expected=None, *, executables=None):
-    """Return the verified tip and whether any reachable tree uses presentation files."""
+    """Return the verified tip and the highest project format level in its history."""
     snapshot, bundle = _paths(snapshot, bundle)
     if expected is not None:
         _check_oid(expected)
@@ -567,4 +567,4 @@ def verify_history_formats(bundle, snapshot, expected=None, *, executables=None)
         recorded = repo.run("rev-parse", selected + "^{tree}").strip().decode("ascii")
         if actual != recorded:
             raise ValueError("history tree does not match snapshot files and modes")
-        return selected, any(presentation for _, presentation in repo.verified_trees.values())
+        return selected, max(level for _, level in repo.verified_trees.values())

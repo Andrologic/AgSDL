@@ -33,6 +33,10 @@ Distribution v0.5.0 includes two companion formats. The [project folder format](
 from local component files. A [portable archive](archive.md) carries the folder
 and optional Git versions.
 
+The current [project](project.md) and [archive](archive.md) specifications
+also define format 2 for versioned host presentation files. Both formats
+assemble the same AgSDL 0.4.0 document.
+
 ## Principles
 
 1. **The graph links missions; the agent conducts its mission.** A flow step

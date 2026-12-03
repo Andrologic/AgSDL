@@ -20,7 +20,7 @@ sys.path.insert(0, str(TOOLING))
 from agsdl import archive as archive_tool
 from agsdl import validate_path
 
-PRESENTATION_PROJECT = TOOLING.parent / "examples/prototypes/presentation-project"
+PRESENTATION_PROJECT = TOOLING.parent / "examples/presentation-project"
 HINT_FILE = "hosts/com.macro.desktop/presentation.json"
 
 
@@ -154,7 +154,7 @@ class ArchiveTest(unittest.TestCase):
         no_git = dict(os.environ, PATH=str(self.base / "empty-path"))
         self.cli("pack", project, self.archive, env=no_git)
         index = json.loads(self.cli("inspect", self.archive, env=no_git).stdout)["inventory"]
-        self.assertEqual(index["archiveFormat"], "agsdl-archive-prototype-host-settings")
+        self.assertEqual(index["archiveFormat"], "agsdl-archive-2")
         self.assertEqual(set(index["files"]), {"agsdl.json", HINT_FILE})
         self.assertEqual(index["files"][HINT_FILE], {
             "size": len(original), "sha256": hashlib.sha256(original).hexdigest(), "executable": False})
@@ -179,9 +179,15 @@ class ArchiveTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("git"), "Git is required for history")
     def test_history_restores_each_revisions_presentation(self):
         project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        manifest_path = project / "agsdl.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        manifest["projectFormat"] = "agsdl-project-prototype-host-settings"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         original = (project / HINT_FILE).read_bytes()
         store = self.base / "versions.bundle"
         first = self.cli("version", project, store, "-m", "First hint").stdout.strip()
+        manifest["projectFormat"] = "agsdl-project-2"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         updated = b'{"entryMessageHint":"Which release should the reviewer check?"}\n'
         (project / HINT_FILE).write_bytes(updated)
         self.cli("version", project, store, "-m", "Change only the hint")
@@ -196,9 +202,7 @@ class ArchiveTest(unittest.TestCase):
                              check=True, capture_output=True)
         self.assertEqual(old.stdout, original)
 
-        # A format 1 snapshot can still have an experimental ancestor in its bundle.
-        manifest_path = project / "agsdl.json"
-        manifest = json.loads(manifest_path.read_bytes())
+        # A format 1 snapshot can still have format 2 and prototype ancestors.
         del manifest["presentationHosts"]
         manifest["projectFormat"] = "agsdl-project-1"
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -206,9 +210,50 @@ class ArchiveTest(unittest.TestCase):
         mixed = self.base / "mixed.agsdl"
         self.cli("pack", project, mixed, "--history", store)
         index = json.loads(self.cli("inspect", mixed).stdout)["inventory"]
-        self.assertEqual(index["archiveFormat"], "agsdl-archive-prototype-host-settings")
+        self.assertEqual(index["archiveFormat"], "agsdl-archive-2")
         self.assertNotIn(HINT_FILE, index["files"])
         self.cli("unpack", mixed, self.base / "mixed", "--with-history")
+        snapshot = self.base / "snapshot.agsdl"
+        self.cli("pack", project, snapshot)
+        self.assertEqual(archive_tool.inspect_archive(snapshot)["inventory"]["archiveFormat"],
+                         "agsdl-archive-1")
+
+    def test_reads_legacy_presentation_archive_and_reexports_with_format_2(self):
+        project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        manifest_path = project / "agsdl.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        manifest["projectFormat"] = "agsdl-project-prototype-host-settings"
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.cli("pack", project, self.archive)
+
+        def change(entries):
+            for info, data in entries:
+                if info.filename == "archive.json":
+                    index = json.loads(data)
+                    index["archiveFormat"] = "agsdl-archive-prototype-host-settings"
+                    data = json.dumps(index).encode()
+                yield info, data
+
+        self.rewrite(change)
+        restored = self.base / "legacy"
+        self.cli("unpack", self.archive, restored)
+        repacked = self.base / "upgraded.agsdl"
+        self.cli("pack", restored, repacked)
+        index = archive_tool.inspect_archive(repacked)["inventory"]
+        self.assertEqual(index["archiveFormat"], "agsdl-archive-2")
+        self.assertEqual((restored / "agsdl.json").read_bytes(), manifest_path.read_bytes())
+        self.assertEqual((restored / HINT_FILE).read_bytes(), (project / HINT_FILE).read_bytes())
+
+    def test_project_2_without_presentation_can_use_hosts_as_input(self):
+        project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
+        manifest_path = project / "agsdl.json"
+        manifest = json.loads(manifest_path.read_bytes())
+        del manifest["presentationHosts"]
+        manifest["content"] = {"hint": {"uri": HINT_FILE}}
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.cli("pack", project, self.archive)
+        self.assertEqual(archive_tool.inspect_archive(self.archive)["inventory"]["archiveFormat"],
+                         "agsdl-archive-2")
 
     def test_presentation_is_separate_from_project_inputs(self):
         project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")

@@ -1,5 +1,5 @@
 {
-  "projectFormat": "agsdl-project-prototype-host-settings",
+  "projectFormat": "agsdl-project-2",
   "contract": "agsdl-0.4.0",
   "id": "review",
   "agents": {

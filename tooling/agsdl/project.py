@@ -15,14 +15,15 @@ from .validator import DOCUMENT_SCHEMA, SCHEMA_DIR, Report, validate_document
 MANIFEST = "agsdl.json"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project.schema.json"),
                        {"agsdl.schema.json": DOCUMENT_SCHEMA})
-PRESENTATION_FORMAT = "agsdl-project-prototype-host-settings"
-PRESENTATION_SCHEMA = SchemaChecker({
-    **SCHEMA.root,
-    "required": [*SCHEMA.root["required"], "presentationHosts"],
+FORMAT_2 = "agsdl-project-2"
+PROTOTYPE_FORMAT = "agsdl-project-prototype-host-settings"
+SCHEMA_2 = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project-2.schema.json"), SCHEMA.references)
+PROTOTYPE_SCHEMA = SchemaChecker({
+    **SCHEMA_2.root,
+    "required": [*SCHEMA_2.root["required"], "presentationHosts"],
     "properties": {
-        **SCHEMA.root["properties"],
-        "projectFormat": {"const": PRESENTATION_FORMAT},
-        "presentationHosts": jsoninput.load(Path(SCHEMA_DIR) / "prototypes/presentation-hosts.schema.json"),
+        **SCHEMA_2.root["properties"],
+        "projectFormat": {"const": PROTOTYPE_FORMAT},
     },
 }, SCHEMA.references)
 SECTIONS = ("agents", "compositions", "content", "skills", "mcpServers")
@@ -43,6 +44,7 @@ class Project:
     _file_observer: object = field(default=None, repr=False)
     _json_reader: object = field(default=None, repr=False)
     presentation_files: dict = field(default_factory=dict)
+    format_level: int = 1  # Format 1, the prototype and format 2, in compatibility order.
 
     def location(self, where):
         """Locate a document JSON pointer in the file that supplied it."""
@@ -179,9 +181,16 @@ def load_project(path, *, _file_observer=None, _json_reader=None):
 
 
 def _assemble(project, manifest, entry):
-    prototype = isinstance(manifest, dict) and manifest.get("projectFormat") == PRESENTATION_FORMAT
-    check_shape(PRESENTATION_SCHEMA if prototype else SCHEMA, manifest, lambda where: MANIFEST + "#" + where)
-    if prototype:
+    marker = manifest.get("projectFormat") if isinstance(manifest, dict) else None
+    schema = SCHEMA
+    if marker == PROTOTYPE_FORMAT:
+        schema = PROTOTYPE_SCHEMA
+        project.format_level = 2
+    elif marker == FORMAT_2:
+        schema = SCHEMA_2
+        project.format_level = 3
+    check_shape(schema, manifest, lambda where: MANIFEST + "#" + where)
+    if "presentationHosts" in manifest:
         check_input_location(entry, MANIFEST)
         project.presentation_files = {host: f"hosts/{host}/presentation.json"
                                       for host in manifest["presentationHosts"]}

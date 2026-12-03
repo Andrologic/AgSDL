@@ -11,7 +11,7 @@ import unittest
 TOOLING = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLING))
 from agsdl import ProjectError, jsoninput, load_project, validate_path
-from agsdl.project import PRESENTATION_SCHEMA
+from agsdl.project import SCHEMA_2
 
 REPO = TOOLING.parent
 EXAMPLE = REPO / "examples/review-project"
@@ -30,15 +30,15 @@ class ProjectTest(unittest.TestCase):
         self.entry.write_text(json.dumps(self.manifest), encoding="utf-8")
 
     def test_presentation_host_count_is_checked_before_individual_entries(self):
-        self.manifest["projectFormat"] = "agsdl-project-prototype-host-settings"
+        self.manifest["projectFormat"] = "agsdl-project-2"
         self.manifest["presentationHosts"] = [f"example.app{i}" for i in range(64)]
-        self.assertEqual(PRESENTATION_SCHEMA.check(self.manifest), [])
+        self.assertEqual(SCHEMA_2.check(self.manifest), [])
         self.manifest["presentationHosts"].append("example.app0")
-        self.assertEqual(PRESENTATION_SCHEMA.check(self.manifest),
+        self.assertEqual(SCHEMA_2.check(self.manifest),
                          [("/presentationHosts", "expected at most 64 items")])
 
     def test_presentation_project_checks_resolved_manifest(self):
-        self.manifest.update(projectFormat="agsdl-project-prototype-host-settings",
+        self.manifest.update(projectFormat="agsdl-project-2",
                              presentationHosts=["com.macro.desktop"])
         self.save()
         host = self.root / "hosts/com.macro.desktop"

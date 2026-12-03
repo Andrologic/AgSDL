@@ -26,11 +26,13 @@ from .schemacheck import SchemaChecker
 from .validator import SCHEMA_DIR
 
 FORMAT = "agsdl-archive-1"
-PRESENTATION_FORMAT = "agsdl-archive-prototype-host-settings"
+FORMAT_2 = "agsdl-archive-2"
+PROTOTYPE_FORMAT = "agsdl-archive-prototype-host-settings"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "archive.schema.json"))
-PRESENTATION_SCHEMA = SchemaChecker({
+SCHEMA_2 = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "archive-2.schema.json"))
+PROTOTYPE_SCHEMA = SchemaChecker({
     **SCHEMA.root,
-    "properties": {**SCHEMA.root["properties"], "archiveFormat": {"const": PRESENTATION_FORMAT}},
+    "properties": {**SCHEMA.root["properties"], "archiveFormat": {"const": PROTOTYPE_FORMAT}},
 })
 MAX_ENTRIES = 8192
 MAX_TOTAL = 256 * 1024 * 1024
@@ -137,7 +139,7 @@ def stage_snapshot(project, snapshot):
     if selected.keys() != inventory.keys():
         raise ValueError("project dependencies changed during export")
     check_presentation_modes(frozen, inventory)
-    return inventory, PRESENTATION_FORMAT if frozen.presentation_files else FORMAT
+    return inventory, frozen.format_level
 
 
 def write_member(archive, name, source):
@@ -157,20 +159,19 @@ def pack(project, output, history=None):
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         snapshot = work / "project"
-        files, archive_format = stage_snapshot(project, snapshot)
-        index = {"archiveFormat": archive_format, "files": files}
+        files, level = stage_snapshot(project, snapshot)
+        index = {"files": files}
         payload = {f"project/{name}": snapshot / name for name in files}
         total = sum(entry["size"] for entry in files.values())
         if history is not None:
             bundle = work / "history.bundle"
             info = copy_file(history, bundle, MAX_TOTAL - total)
-            info["commit"], presentation_history = verify_history_formats(bundle, snapshot, executables={
+            info["commit"], level = verify_history_formats(bundle, snapshot, executables={
                 name for name, row in files.items() if row["executable"]})
-            if presentation_history:
-                index["archiveFormat"] = PRESENTATION_FORMAT
             index["history"] = info
             total += info["size"]
             payload["history.bundle"] = bundle
+        index["archiveFormat"] = FORMAT_2 if level > 1 else FORMAT
         raw = (json.dumps(index, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
         if len(raw) > MAX_INDEX or total + len(raw) > MAX_TOTAL or len(payload) + 1 > MAX_ENTRIES:
             raise ValueError("archive inventory exceeds format limits")
@@ -263,8 +264,13 @@ def _extract_project(archive_path, work, check_history=False, modules=None):
             info = table.pop("archive.json")
             read_member(archive, info, raw, ends[info.header_offset])
             index = jsoninput.parse_bytes(raw.getvalue())
-            prototype = isinstance(index, dict) and index.get("archiveFormat") == PRESENTATION_FORMAT
-            problems = (PRESENTATION_SCHEMA if prototype else SCHEMA).check(index)
+            marker = index.get("archiveFormat") if isinstance(index, dict) else None
+            schema, level = SCHEMA, 1
+            if marker == PROTOTYPE_FORMAT:
+                schema, level = PROTOTYPE_SCHEMA, 2
+            elif marker == FORMAT_2:
+                schema, level = SCHEMA_2, 3
+            problems = schema.check(index)
             if problems:
                 where, message = problems[0]
                 raise ValueError(f"archive.json#{where}: {message}")
@@ -292,7 +298,7 @@ def _extract_project(archive_path, work, check_history=False, modules=None):
                 else:
                     dest.chmod(0o755 if entry["executable"] else 0o644)
     project, selected = discover_project(snapshot, modules=modules)
-    if project.presentation_files and not prototype:
+    if project.format_level > level:
         raise ValueError("archive format does not match the project format")
     if selected.keys() != files.keys():
         raise ValueError("inventory includes files outside the declared project")
@@ -300,12 +306,12 @@ def _extract_project(archive_path, work, check_history=False, modules=None):
     if check_history:
         if "history" not in index:
             raise ValueError("archive contains no Git history")
-        _, presentation_history = verify_history_formats(
+        _, history_level = verify_history_formats(
             work / "history.bundle", snapshot, index["history"]["commit"],
             executables={name for name, row in files.items() if row["executable"]})
-        if prototype != presentation_history:
+        if history_level > level or (marker == PROTOTYPE_FORMAT and history_level != level):
             raise ValueError("archive format does not match its history")
-    elif prototype and not project.presentation_files and "history" not in index:
+    elif marker == PROTOTYPE_FORMAT and project.format_level != level and "history" not in index:
         raise ValueError("prototype archive needs a presentation project or history")
     return index, project
 
