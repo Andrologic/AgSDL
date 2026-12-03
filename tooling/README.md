@@ -139,3 +139,7 @@ The inspect report includes a content fingerprint. It hashes the UTF-8 JSON
 encoding of the files inventory with sorted keys, integer sizes, literal
 Unicode, and no formatting whitespace. The fingerprint stays the same when an
 author adds history to an otherwise identical snapshot.
+
+The [presentation project](../examples/presentation-project/agsdl.json)
+can be packed, unpacked and re-exported without decoding its launch hint.
+Versioned exports retain each revision's own hint.

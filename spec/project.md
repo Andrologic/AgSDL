@@ -1,6 +1,6 @@
 # Project folders
 
-Project format 1 is an authoring format for an AgSDL 0.4.0 document and its
+Project formats 1 and 2 describe an AgSDL 0.4.0 document and its
 local dependencies. The document contract governs the assembled agents and
 flow. A host that opens a project also receives the declared MCP files and
 secret requirements.
@@ -9,10 +9,12 @@ secret requirements.
 
 Open the directory or its root file, `agsdl.json`. Read the manifest and each
 referenced JSON file using the [strict JSON rules](document.md#json-input).
-The manifest carries `"projectFormat": "agsdl-project-1"`, the document
+The manifest carries `"projectFormat": "agsdl-project-1"` or
+`"projectFormat": "agsdl-project-2"`, the document
 contract, ID and agents. It can also carry the other document fields. Its
 optional `$schema` describes the manifest and is omitted from the assembled
-document. See the [manifest schema](../schema/project.schema.json).
+document. See the schemas for [format 1](../schema/project.schema.json) and
+[format 2](../schema/project-2.schema.json).
 
 Each named agent, composition, content source, skill or MCP server, and the
 optional flow, takes either its ordinary document form or an object containing
@@ -64,6 +66,36 @@ needs. The host supplies its value and controls its delivery to the server.
 Opening a project requires neither the value nor access to a vault.
 Readers MUST reject undeclared server or agent IDs in these maps.
 
+## Host presentation files
+
+Format 2 allows an optional `presentationHosts` list of one to 64 distinct
+host IDs. Each ID has at least two dot-separated lowercase ASCII labels. A
+label starts with a letter, continues with letters or digits, and may use
+single hyphens between those groups. Each ID must be a portable directory
+name. For each ID, the manifest selects exactly one regular file,
+`hosts/<id>/presentation.json`. Its resolved path must match that exact
+location. A host should use an ID it controls and define the contents of
+its own file.
+
+When the list is present, the root `hosts/` directory is reserved for
+presentation. The resolved manifest and other project inputs MUST be outside
+it, including paths whose first component differs only in case. Other files
+under that directory are local and do not travel. A format 2 project without
+`presentationHosts` can use `hosts/` as an ordinary project directory.
+
+The reader exposes these paths separately from the assembled document.
+Generic readers preserve the file bytes without interpreting them. A host
+decodes only the format it understands and validates that data before use.
+Presentation files are display data. Authors MUST omit secret values,
+absolute local paths and execution settings. A host ID identifies a format
+and does not authenticate the file.
+
+Readers of format 2 also accept the earlier
+`agsdl-project-prototype-host-settings` marker for existing manifests and
+recorded revisions. A prototype manifest requires `presentationHosts`.
+Use format 2 when first declaring presentation or when explicitly updating
+an experimental manifest. Preserve recorded manifests byte for byte.
+
 ## Validation
 
 Validate the manifest, assemble the document and apply the ordinary document
@@ -73,4 +105,5 @@ author can locate a defect. Project read or assembly failures use the
 the assembled document independently of the project reader.
 
 See the [review project](../examples/review-project/agsdl.json) for an
-editable example.
+editable example and the [presentation project](../examples/presentation-project/agsdl.json)
+for an example that shares a launch hint.

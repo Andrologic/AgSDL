@@ -11,6 +11,7 @@ import unittest
 TOOLING = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLING))
 from agsdl import ProjectError, jsoninput, load_project, validate_path
+from agsdl.project import SCHEMA_2
 
 REPO = TOOLING.parent
 EXAMPLE = REPO / "examples/review-project"
@@ -27,6 +28,35 @@ class ProjectTest(unittest.TestCase):
 
     def save(self):
         self.entry.write_text(json.dumps(self.manifest), encoding="utf-8")
+
+    def test_presentation_host_count_is_checked_before_individual_entries(self):
+        self.manifest["projectFormat"] = "agsdl-project-2"
+        self.manifest["presentationHosts"] = [f"example.app{i}" for i in range(64)]
+        self.assertEqual(SCHEMA_2.check(self.manifest), [])
+        self.manifest["presentationHosts"].append("example.app0")
+        self.assertEqual(SCHEMA_2.check(self.manifest),
+                         [("/presentationHosts", "expected at most 64 items")])
+
+    def test_presentation_project_checks_resolved_manifest(self):
+        self.manifest.update(projectFormat="agsdl-project-2",
+                             presentationHosts=["com.macro.desktop"])
+        self.save()
+        host = self.root / "hosts/com.macro.desktop"
+        host.mkdir(parents=True)
+        (host / "presentation.json").write_text("{}")
+        source = self.root / "manifest-source.json"
+        self.entry.rename(source)
+        self.entry.symlink_to(source)
+        for path in (self.root, self.entry):
+            self.assertTrue(validate_path(path).valid)
+        self.entry.unlink()
+        moved = source.rename(host / "manifest-source.json")
+        self.entry.symlink_to(moved)
+        for path in (self.root, self.entry):
+            with self.subTest(path=path):
+                report = validate_path(path)
+                self.assertFalse(report.valid)
+                self.assertIn("presentation", report.diagnostics[0]["message"])
 
     def cli(self, module, path):
         return subprocess.run([sys.executable, "-m", module, str(path)], cwd=TOOLING,
@@ -70,6 +100,20 @@ class ProjectTest(unittest.TestCase):
         self.manifest = document
         self.save()
         self.assertTrue(validate_path(self.entry).valid)
+
+    def test_explicit_external_document_link_and_project_manifest_link(self):
+        document = {"contract": "agsdl-0.4.0", "id": "empty", "agents": {}}
+        target = self.root.parent / "source.json"
+        target.write_text(json.dumps(document))
+        self.entry.unlink()
+        self.entry.symlink_to(target)
+        self.assertTrue(validate_path(self.entry).valid)
+        target.write_text(json.dumps(dict(document, projectFormat="agsdl-project-1")))
+        for path in (self.root, self.entry):
+            with self.subTest(path=path):
+                report = validate_path(path)
+                self.assertFalse(report.valid)
+                self.assertIn("outside project", report.diagnostics[0]["message"])
 
     def test_only_content_uris_are_rebased(self):
         raw = {"uri": "literal.json", "field": {"file": "../../outside"}}

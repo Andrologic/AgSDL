@@ -17,8 +17,8 @@ import zipfile
 import zlib
 
 from . import jsoninput
-from .archive_files import check_portable_name, discover_project, open_portable_file, portable_files
-from .archive_history import record_version, verify_history
+from .archive_files import check_portable_name, discover_project, open_portable_file
+from .archive_history import record_version, verify_history_formats
 from .archive_publish import publish_new
 from .archive_zip import member_ends, read_member
 from .project import ProjectError
@@ -26,7 +26,14 @@ from .schemacheck import SchemaChecker
 from .validator import SCHEMA_DIR
 
 FORMAT = "agsdl-archive-1"
+FORMAT_2 = "agsdl-archive-2"
+PROTOTYPE_FORMAT = "agsdl-archive-prototype-host-settings"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "archive.schema.json"))
+SCHEMA_2 = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "archive-2.schema.json"))
+PROTOTYPE_SCHEMA = SchemaChecker({
+    **SCHEMA.root,
+    "properties": {**SCHEMA.root["properties"], "archiveFormat": {"const": PROTOTYPE_FORMAT}},
+})
 MAX_ENTRIES = 8192
 MAX_TOTAL = 256 * 1024 * 1024
 MAX_INDEX = 2 * 1024 * 1024
@@ -102,6 +109,12 @@ def copy_file(source, dest, limit):
             return copy_and_hash(input_file, output_file, limit)
 
 
+def check_presentation_modes(project, inventory):
+    for path in project.presentation_files.values():
+        if inventory[path]["executable"]:
+            raise ValueError(f"presentation file is executable: {path}")
+
+
 def stage_snapshot(project, snapshot):
     """Freeze the declared bytes once, then validate that exact copy."""
     snapshot.mkdir()
@@ -122,9 +135,11 @@ def stage_snapshot(project, snapshot):
         total += entry["size"]
         target.chmod(0o755 if entry["executable"] else 0o644)
         inventory[name] = entry
-    if portable_files(snapshot).keys() != inventory.keys():
+    frozen, selected = discover_project(snapshot)
+    if selected.keys() != inventory.keys():
         raise ValueError("project dependencies changed during export")
-    return inventory
+    check_presentation_modes(frozen, inventory)
+    return inventory, frozen.format_level
 
 
 def write_member(archive, name, source):
@@ -144,18 +159,19 @@ def pack(project, output, history=None):
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         snapshot = work / "project"
-        files = stage_snapshot(project, snapshot)
-        index = {"archiveFormat": FORMAT, "files": files}
+        files, level = stage_snapshot(project, snapshot)
+        index = {"files": files}
         payload = {f"project/{name}": snapshot / name for name in files}
         total = sum(entry["size"] for entry in files.values())
         if history is not None:
             bundle = work / "history.bundle"
             info = copy_file(history, bundle, MAX_TOTAL - total)
-            info["commit"] = verify_history(bundle, snapshot, executables={
+            info["commit"], level = verify_history_formats(bundle, snapshot, executables={
                 name for name, row in files.items() if row["executable"]})
             index["history"] = info
             total += info["size"]
             payload["history.bundle"] = bundle
+        index["archiveFormat"] = FORMAT_2 if level > 1 else FORMAT
         raw = (json.dumps(index, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
         if len(raw) > MAX_INDEX or total + len(raw) > MAX_TOTAL or len(payload) + 1 > MAX_ENTRIES:
             raise ValueError("archive inventory exceeds format limits")
@@ -248,7 +264,13 @@ def _extract_project(archive_path, work, check_history=False, modules=None):
             info = table.pop("archive.json")
             read_member(archive, info, raw, ends[info.header_offset])
             index = jsoninput.parse_bytes(raw.getvalue())
-            problems = SCHEMA.check(index)
+            marker = index.get("archiveFormat") if isinstance(index, dict) else None
+            schema, level = SCHEMA, 1
+            if marker == PROTOTYPE_FORMAT:
+                schema, level = PROTOTYPE_SCHEMA, 2
+            elif marker == FORMAT_2:
+                schema, level = SCHEMA_2, 3
+            problems = schema.check(index)
             if problems:
                 where, message = problems[0]
                 raise ValueError(f"archive.json#{where}: {message}")
@@ -276,13 +298,21 @@ def _extract_project(archive_path, work, check_history=False, modules=None):
                 else:
                     dest.chmod(0o755 if entry["executable"] else 0o644)
     project, selected = discover_project(snapshot, modules=modules)
+    if project.format_level > level:
+        raise ValueError("archive format does not match the project format")
     if selected.keys() != files.keys():
         raise ValueError("inventory includes files outside the declared project")
+    check_presentation_modes(project, files)
     if check_history:
         if "history" not in index:
             raise ValueError("archive contains no Git history")
-        verify_history(work / "history.bundle", snapshot, index["history"]["commit"],
-                       executables={name for name, row in files.items() if row["executable"]})
+        _, history_level = verify_history_formats(
+            work / "history.bundle", snapshot, index["history"]["commit"],
+            executables={name for name, row in files.items() if row["executable"]})
+        if history_level > level or (marker == PROTOTYPE_FORMAT and history_level != level):
+            raise ValueError("archive format does not match its history")
+    elif marker == PROTOTYPE_FORMAT and project.format_level != level and "history" not in index:
+        raise ValueError("prototype archive needs a presentation project or history")
     return index, project
 
 
@@ -400,7 +430,7 @@ def main(argv=None):
                 check_store_location(args.project, args.fork)
             with tempfile.TemporaryDirectory() as tmp:
                 snapshot = Path(tmp) / "project"
-                files = stage_snapshot(args.project, snapshot)
+                files, _ = stage_snapshot(args.project, snapshot)
                 if (args.parent is None) != (args.fork is None):
                     raise ValueError("use --parent and --fork together to preserve the original history")
                 commit = record_version(snapshot, args.store, args.message, args.parent,

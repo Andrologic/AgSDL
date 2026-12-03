@@ -8,12 +8,24 @@ from urllib.parse import quote, unquote, urlsplit
 
 from . import jsoninput
 from .graph import route_targets, step_routes
+from .portable_names import check_portable_name
 from .schemacheck import SchemaChecker, pointer
 from .validator import DOCUMENT_SCHEMA, SCHEMA_DIR, Report, validate_document
 
 MANIFEST = "agsdl.json"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project.schema.json"),
                        {"agsdl.schema.json": DOCUMENT_SCHEMA})
+FORMAT_2 = "agsdl-project-2"
+PROTOTYPE_FORMAT = "agsdl-project-prototype-host-settings"
+SCHEMA_2 = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project-2.schema.json"), SCHEMA.references)
+PROTOTYPE_SCHEMA = SchemaChecker({
+    **SCHEMA_2.root,
+    "required": [*SCHEMA_2.root["required"], "presentationHosts"],
+    "properties": {
+        **SCHEMA_2.root["properties"],
+        "projectFormat": {"const": PROTOTYPE_FORMAT},
+    },
+}, SCHEMA.references)
 SECTIONS = ("agents", "compositions", "content", "skills", "mcpServers")
 
 
@@ -31,6 +43,8 @@ class Project:
     _spellings: dict = field(default_factory=dict, repr=False)
     _file_observer: object = field(default=None, repr=False)
     _json_reader: object = field(default=None, repr=False)
+    presentation_files: dict = field(default_factory=dict)
+    format_level: int = 1  # Format 1, the prototype and format 2, in compatibility order.
 
     def location(self, where):
         """Locate a document JSON pointer in the file that supplied it."""
@@ -41,7 +55,7 @@ class Project:
             prefix = prefix.rpartition("/")[0]
         return f"{self.origins.get(prefix, MANIFEST)}#{where[len(prefix):]}"
 
-    def local_file(self, owner, name):
+    def local_file(self, owner, name, *, presentation=False):
         if (not name or name.startswith("/") or "\\" in name
                 or re.match(r"[A-Za-z][A-Za-z0-9+.\-]*:", name)
                 or any(ord(c) < 32 for c in name)):
@@ -50,9 +64,20 @@ class Project:
             self._file_observer(owner, name)
         try:
             target = (self.root / owner.parent / name).resolve()
-            relative = target.relative_to(self.root)
         except (ValueError, OSError, RuntimeError):
             raise ProjectError(f"{owner}: path outside project or unresolvable: {name!r}") from None
+        return self.check_resolved_file(owner, name, target, presentation=presentation)
+
+    def check_resolved_file(self, owner, name, target, *, presentation=False):
+        try:
+            relative = target.relative_to(self.root)
+        except ValueError:
+            raise ProjectError(f"{owner}: path outside project or unresolvable: {name!r}") from None
+        if self.presentation_files:
+            if presentation and relative.as_posix() != name:
+                raise ProjectError(f"{owner}: presentation file resolves to another path: {name!r}")
+            if not presentation:
+                check_input_location(relative, owner)
         if not target.is_file():
             raise ProjectError(f"{owner}: expected a regular project file: {name!r}")
         for part in (relative, *relative.parents):
@@ -138,6 +163,11 @@ def check_shape(checker, value, location, definition=None):
         raise ProjectError(f"{location(where)}: {message}")
 
 
+def check_input_location(relative, owner):
+    if relative.parts and relative.parts[0].casefold() == "hosts":
+        raise ProjectError(f"{owner}: project reference into presentation files: {relative}")
+
+
 def load_project(path, *, _file_observer=None, _json_reader=None):
     """Load a directory or its manifest. All paths in the result use its root."""
     path = Path(path)
@@ -147,11 +177,29 @@ def load_project(path, *, _file_observer=None, _json_reader=None):
     project = Project(root, {}, _file_observer=_file_observer, _json_reader=_json_reader)
     entry = project.local_file(Path(MANIFEST), MANIFEST)
     manifest = project.read(entry)
-    return _assemble(project, manifest)
+    return _assemble(project, manifest, entry)
 
 
-def _assemble(project, manifest):
-    check_shape(SCHEMA, manifest, lambda where: MANIFEST + "#" + where)
+def _assemble(project, manifest, entry):
+    marker = manifest.get("projectFormat") if isinstance(manifest, dict) else None
+    schema = SCHEMA
+    if marker == PROTOTYPE_FORMAT:
+        schema = PROTOTYPE_SCHEMA
+        project.format_level = 2
+    elif marker == FORMAT_2:
+        schema = SCHEMA_2
+        project.format_level = 3
+    check_shape(schema, manifest, lambda where: MANIFEST + "#" + where)
+    if "presentationHosts" in manifest:
+        check_input_location(entry, MANIFEST)
+        project.presentation_files = {host: f"hosts/{host}/presentation.json"
+                                      for host in manifest["presentationHosts"]}
+        for index, path in enumerate(project.presentation_files.values()):
+            try:
+                check_portable_name(path)
+            except ValueError as error:
+                raise ProjectError(f"{MANIFEST}#/presentationHosts/{index}: {error}") from None
+            project.local_file(Path(MANIFEST), path, presentation=True)
     doc = project.document
     doc.update({k: manifest[k] for k in ("contract", "id", "title", "description") if k in manifest})
     components = []
@@ -204,13 +252,19 @@ def read_input(path):
     if path.is_dir():
         project = load_project(path)
     else:
-        # Explicitly supplied ordinary documents retain their original file semantics.
-        value = jsoninput.load(path)
-        if path.name != MANIFEST or not isinstance(value, dict) or "projectFormat" not in value:
+        if path.name != MANIFEST:
+            return jsoninput.load(path), None
+        root = path.parent.resolve()
+        try:
+            target = (root / MANIFEST).resolve(strict=True)
+        except RuntimeError as error:  # pathlib reports symlink loops this way before Python 3.13.
+            raise ProjectError(f"{MANIFEST}: {error}") from None
+        value = jsoninput.load(target)
+        if not isinstance(value, dict) or "projectFormat" not in value:
             return value, None
-        project = Project(path.parent.resolve(), {})
-        project.local_file(Path(MANIFEST), MANIFEST)
-        _assemble(project, value)
+        project = Project(root, {})
+        entry = project.check_resolved_file(MANIFEST, MANIFEST, target)
+        _assemble(project, value, entry)
     return project.document, project
 
 

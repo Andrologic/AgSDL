@@ -1,0 +1,9 @@
+{
+  "projectFormat": "agsdl-project-2",
+  "contract": "agsdl-0.4.0",
+  "id": "review",
+  "agents": {
+    "reviewer": { "harness": "codex", "permissions": "read-only" }
+  },
+  "presentationHosts": ["com.macro.desktop"]
+}
