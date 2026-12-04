@@ -1,0 +1,24 @@
+{
+  "contract": "agsdl-0.5.0",
+  "id": "application-scheduled-follow-up",
+  "agents": {},
+  "mcpServers": {
+    "applications": { "url": "https://applications.example.org/mcp" }
+  },
+  "flow": {
+    "input": {
+      "type": "object",
+      "properties": { "receipt": { "type": "string" } },
+      "required": ["receipt"],
+      "additionalProperties": false
+    },
+    "entry": "followUp",
+    "steps": {
+      "followUp": {
+        "type": "call",
+        "mcp": { "server": "applications", "tool": "check" },
+        "arguments": { "receipt": { "input": ["receipt"] } }
+      }
+    }
+  }
+}

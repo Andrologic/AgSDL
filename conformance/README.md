@@ -170,3 +170,18 @@ verify that the recipient can check out the earlier instructions offline.
 The [venue input fixture](venue-input.json) records accepted and rejected
 AgSDL 0.5.0 launches, including resolved MCP arguments. See the
 [example walkthrough](../docs/run-input.md).
+
+## Flow wait experiment
+
+The [wait fixtures](prototypes/wait/) compare a proposed relative wait within
+one run with an ordinary scheduled follow-up run. The same application
+receipt and review result feed the original join in the first case. A fresh
+run can produce the same combined result when an external coordinator
+collects both results and cancels the scheduled launch on failure or stop.
+
+The [test timelines](prototypes/wait/timelines.json) cover a late review,
+restart after the deadline, and a committed stop or failed branch. The
+simulation assumes that a follow-up and its recorded receipt commit
+together. It does not test recovery when an external effect has occurred
+and its receipt is lost. No fixture here changes the published contract.
+See [issue #22](https://github.com/Andrologic/AgSDL/issues/22).

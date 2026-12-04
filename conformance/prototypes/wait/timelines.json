@@ -1,0 +1,41 @@
+{
+  "description": "Time is in hours from run start. Apply listed events at a timestamp before polling a timer due at that timestamp. Online timers still fire between listed events.",
+  "cases": [
+    {
+      "name": "wait starts when send returns",
+      "events": [[5, "receipt"], [24, "review"], [52, "tick"], [53, "tick"]],
+      "followUpAt": 53,
+      "aggregateAt": 53
+    },
+    {
+      "name": "slow review does not delay an eligible follow-up",
+      "events": [[0, "receipt"], [47, "tick"], [60, "review"]],
+      "followUpAt": 48,
+      "aggregateAt": 60
+    },
+    {
+      "name": "failure stops an unstarted follow-up",
+      "events": [[0, "receipt"], [24, "reviewFailed"], [48, "tick"]],
+      "followUpAt": null,
+      "aggregateAt": null
+    },
+    {
+      "name": "offline past the deadline and repeated restarts",
+      "events": [[0, "receipt"], [24, "review"], [30, "offline"], [48, "tick"], [72, "restart"], [73, "offline"], [74, "restart"]],
+      "followUpAt": 72,
+      "aggregateAt": 72
+    },
+    {
+      "name": "accepted stop survives restart past the deadline",
+      "events": [[0, "receipt"], [24, "review"], [29, "stop"], [30, "offline"], [72, "restart"]],
+      "followUpAt": null,
+      "aggregateAt": null
+    },
+    {
+      "name": "stop commits before checking a timer at the same timestamp",
+      "events": [[0, "receipt"], [24, "review"], [48, "stop"], [49, "tick"]],
+      "followUpAt": null,
+      "aggregateAt": null
+    }
+  ]
+}
