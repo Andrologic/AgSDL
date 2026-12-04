@@ -1,4 +1,4 @@
-"""Exercise the venue fixture through the prototype host API and command."""
+"""Exercise the venue fixture with the launch helpers and preview command."""
 
 from contextlib import redirect_stderr, redirect_stdout
 from decimal import Decimal
@@ -20,7 +20,7 @@ from agsdl.run_input import RunInput
 class VenueInputTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        fixture = TOOLING.parent / "conformance/prototypes/venue-input.json"
+        fixture = TOOLING.parent / "conformance/venue-input.json"
         cls.cases = jsoninput.load(fixture)
         cls.document = fixture.parent / cls.cases["document"]
         cls.flow = jsoninput.load(cls.document)["flow"]
@@ -36,6 +36,8 @@ class VenueInputTest(unittest.TestCase):
         status, report = self.command("check")
         self.assertEqual(status, 0, report)
         snapshot = RunInput.accept(self.flow, expected["input"])
+        self.assertEqual(snapshot.bind_resources({"input": {"input": []}})["input"],
+                         expected["entryResource"])
         lookup = self.flow["steps"][self.flow["entry"]]
         self.assertEqual(snapshot.resolve_arguments(lookup["arguments"]), expected["lookupArguments"])
         route = lookup["next"]["passed"]

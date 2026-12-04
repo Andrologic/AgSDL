@@ -2,8 +2,7 @@
 
 Cases are documents with the diagnostics a validator must report. Run
 scenarios are scripted runs with what a host must do. They let another
-implementation check that it reads and runs AgSDL 0.4.0 as the specification
-says.
+implementation check that it reads and runs the contract declared by each document.
 
 ## Cases
 
@@ -167,3 +166,7 @@ source bytes. Adding unrelated notes beside the manifest must leave the
 inventory unchanged. For the Git profile, record successive revisions of the
 reviewer's instructions, export the latest snapshot with its history, and
 verify that the recipient can check out the earlier instructions offline.
+
+The [venue input fixture](venue-input.json) records accepted and rejected
+AgSDL 0.5.0 launches, including resolved MCP arguments. See the
+[example walkthrough](../docs/run-input.md).

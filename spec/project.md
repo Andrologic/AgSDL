@@ -1,7 +1,7 @@
 # Project folders
 
-Project formats 1 and 2 describe an AgSDL 0.4.0 document and its
-local dependencies. The document contract governs the assembled agents and
+Project formats 1 and 2 describe an AgSDL document and its local
+dependencies. The document contract governs the assembled agents and
 flow. A host that opens a project also receives the declared MCP files and
 secret requirements.
 
@@ -15,6 +15,13 @@ contract, ID and agents. It can also carry the other document fields. Its
 optional `$schema` describes the manifest and is omitted from the assembled
 document. See the schemas for [format 1](../schema/project.schema.json) and
 [format 2](../schema/project-2.schema.json).
+
+Format 1 assembles `agsdl-0.4.0` documents. Format 2 also supports
+`agsdl-0.5.0`. Readers of format 2 accept existing
+`agsdl-project-prototype-run-input` manifests with the
+`agsdl-prototype-run-input` contract. Use format 2 and `agsdl-0.5.0` when
+authoring a new project with declared run input or explicitly updating a
+prototype project. Preserve recorded manifests byte for byte.
 
 Each named agent, composition, content source, skill or MCP server, and the
 optional flow, takes either its ordinary document form or an object containing

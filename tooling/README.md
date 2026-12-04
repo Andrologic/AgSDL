@@ -1,14 +1,13 @@
 # Tooling
 
-The reference validator and a Mermaid renderer for AgSDL 0.4.0. They need
+The reference validator and Mermaid renderer read AgSDL 0.4.0 and 0.5.0. They need
 Python 3.9 or newer and its standard library only. They read documents; they
 never run agents, calls or flows.
 
 Run the commands from this directory, or add it to `PYTHONPATH`.
 
-The [declared run input prototype](../spec/prototypes/run-input.md) has a
-separate command, `python3 -m agsdl.input_prototype`, for checking a document
-and previewing the arguments a host would send to an MCP tool.
+Use `python3 -m agsdl.input_prototype` to preview the MCP arguments for the
+[declared run input example](../docs/run-input.md).
 
 ## Validate
 

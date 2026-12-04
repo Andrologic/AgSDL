@@ -22,12 +22,44 @@ messages from one step to the next.
 | --- | --- |
 | `entry` | The first step. It cannot be a join. |
 | `steps` | The steps, by name. |
+| `input` | Optional [declared run input](#declared-run-input) value schema. |
 | `onError` | Optional. The default error route of the flow. See [Failures](#failures). |
 
 A **run** starts when the host delivers its entry message to the entry step.
 How it proceeds, ends and fails is set by the
 [execution model](#execution-model). Every step MUST be reachable from
 `entry`, or from the flow's `onError`, through normal or error routes.
+
+### Declared run input
+
+`flow.input` declares a [value schema](agents.md#value-schemas) for a
+single JSON launch value. The host MUST validate the value before any step
+starts. If the schema is declared, omission or a value that violates it
+rejects the launch with `INPUT_INVALID`; no error route runs. JSON `null`
+is a supplied value. Without a declaration the host MAY supply the usual
+entry message. It MUST reject a separate launch value with `INPUT_INVALID`.
+
+The host MUST bind the accepted value to the run as an immutable snapshot.
+Every visit and parallel path reads that snapshot. A host that resumes a
+run MUST restore the same accepted value with its captured flow revision.
+When the initial activation receives a message, the host MUST put the
+whole value in the entry message as an inline resource named `input` with
+media type `application/json`. This name is reserved in that entry
+message when the flow declares input. An entry call can select the
+snapshot directly through an [operand](#operands).
+
+The selection `{ "input": [...] }` reads the snapshot. Its path contains
+object keys and nonnegative array indices. An empty path selects the
+whole value. The selector is available in top-level flow MCP arguments
+and route message resources, including resources on error routes. A
+composition receives selected values through its incoming message. Its
+body MUST NOT select the caller's run input directly.
+
+Validators report `MESSAGE_PATH` when an input selector has no declaration,
+appears inside a composition body or has a path the schema rules out.
+A path through an optional property can pass static validation. If the
+value cannot be read at runtime, the step that would receive it fails with
+`OPERAND`.
 
 ### Step types
 
@@ -206,14 +238,16 @@ resource name never meets a name the host adds.
 | Field | Content |
 | --- | --- |
 | `prompt` | A string, or a list of content sources, written by the document author; or a selection of an [instructing agent's](agents.md#instructing-other-agents) `instructions`, as described below. |
-| `resources` | Named content sources, or selections from the previous step's output. |
+| `resources` | Named content sources, selections from the previous step's output, or selections from [declared run input](#declared-run-input). |
 
 A **selection** `{ "from": [...] }` reads a value from the output of the step
 the route leaves. The path is a list of object keys and array indices. An
 optional `mediaType` describes the selected value. When the path designates an
 agent result whose media type is neither JSON nor text, the resource is that
 file, by reference, with its media type. Otherwise the resource is the selected
-value, inline.
+value, inline. An `input` selection is always inline. Its default media type
+is `application/json`, including for strings. An explicit `mediaType` overrides
+that default.
 
 When a route has no `message`, the target receives the **default message**:
 
@@ -440,7 +474,11 @@ run them, as for permissions.
 
 An operand is `{ "value": ... }`, a literal, or `{ "path": [...] }`, a value
 read from the step's input: the output of the previous step. Validators check
-a path like a [selection](#messages).
+a path like a [selection](#messages). An operand can also select
+[declared run input](#declared-run-input) using `{ "input": [...] }`. A flow
+with declared input MUST NOT use a `path` operand on its initial call,
+including an initial call reached through compositions. That activation
+has no previous output.
 
 ## Approval
 

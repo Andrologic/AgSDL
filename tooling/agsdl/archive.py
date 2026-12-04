@@ -23,16 +23,25 @@ from .archive_publish import publish_new
 from .archive_zip import member_ends, read_member
 from .project import ProjectError
 from .schemacheck import SchemaChecker
-from .validator import SCHEMA_DIR
+from .validator import RUN_INPUT_PROTOTYPE, SCHEMA_DIR
 
 FORMAT = "agsdl-archive-1"
 FORMAT_2 = "agsdl-archive-2"
 PROTOTYPE_FORMAT = "agsdl-archive-prototype-host-settings"
+RUN_INPUT_FORMAT = "agsdl-archive-prototype-run-input"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "archive.schema.json"))
 SCHEMA_2 = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "archive-2.schema.json"))
 PROTOTYPE_SCHEMA = SchemaChecker({
     **SCHEMA.root,
     "properties": {**SCHEMA.root["properties"], "archiveFormat": {"const": PROTOTYPE_FORMAT}},
+})
+RUN_INPUT_SCHEMA = SchemaChecker({
+    **SCHEMA.root,
+    "properties": {
+        **SCHEMA.root["properties"],
+        "archiveFormat": {"const": RUN_INPUT_FORMAT},
+        "history": False,
+    },
 })
 MAX_ENTRIES = 8192
 MAX_TOTAL = 256 * 1024 * 1024
@@ -270,6 +279,8 @@ def _extract_project(archive_path, work, check_history=False, modules=None):
                 schema, level = PROTOTYPE_SCHEMA, 2
             elif marker == FORMAT_2:
                 schema, level = SCHEMA_2, 3
+            elif marker == RUN_INPUT_FORMAT:
+                schema, level = RUN_INPUT_SCHEMA, 3
             problems = schema.check(index)
             if problems:
                 where, message = problems[0]
@@ -300,6 +311,8 @@ def _extract_project(archive_path, work, check_history=False, modules=None):
     project, selected = discover_project(snapshot, modules=modules)
     if project.format_level > level:
         raise ValueError("archive format does not match the project format")
+    if marker == RUN_INPUT_FORMAT and project.document["contract"] != RUN_INPUT_PROTOTYPE:
+        raise ValueError("run input prototype archive needs a run input prototype project")
     if selected.keys() != files.keys():
         raise ValueError("inventory includes files outside the declared project")
     check_presentation_modes(project, files)

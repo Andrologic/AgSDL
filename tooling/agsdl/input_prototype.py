@@ -6,9 +6,8 @@ import json
 import sys
 
 from . import jsoninput
-from .input_schema import validate_prototype
 from .run_input import InputError, MISSING, RunInput
-from .validator import MODULES_DIR, ModuleError, load_modules
+from .validator import MODULES_DIR, ModuleError, load_modules, validate_document
 
 
 def json_text(value):
@@ -48,7 +47,7 @@ def main(argv=None):
 
     try:
         document = jsoninput.load(args.document)
-        report = validate_prototype(document, load_modules(args.modules))
+        report = validate_document(document, load_modules(args.modules))
         if args.command == "check" or not report.valid:
             print(json.dumps(report.as_json(), indent=2))
             return 0 if report.valid else 1

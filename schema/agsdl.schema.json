@@ -1,7 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Andrologic/AgSDL/v0.4.0/schema/agsdl.schema.json",
-  "title": "AgSDL 0.4.0 document",
+  "title": "AgSDL 0.5.0 document",
   "type": "object",
   "required": [
     "contract",
@@ -14,7 +13,7 @@
       "type": "string"
     },
     "contract": {
-      "const": "agsdl-0.4.0"
+      "const": "agsdl-0.5.0"
     },
     "id": {
       "$ref": "#/$defs/name"
@@ -86,6 +85,9 @@
         },
         "onError": {
           "$ref": "#/$defs/route"
+        },
+        "input": {
+          "$ref": "#/$defs/valueSchema"
         }
       }
     },
@@ -583,6 +585,9 @@
                     "$ref": "#/$defs/mediaType"
                   }
                 }
+              },
+              {
+                "$ref": "#/$defs/inputResource"
               }
             ]
           }
@@ -682,6 +687,9 @@
               "$ref": "#/$defs/path"
             }
           }
+        },
+        {
+          "$ref": "#/$defs/inputSelection"
         }
       ]
     },
@@ -1126,6 +1134,33 @@
           },
           "minItems": 1,
           "uniqueItems": true
+        }
+      }
+    },
+    "inputSelection": {
+      "type": "object",
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/path"
+        }
+      }
+    },
+    "inputResource": {
+      "type": "object",
+      "required": [
+        "input"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "input": {
+          "$ref": "#/$defs/path"
+        },
+        "mediaType": {
+          "$ref": "#/$defs/mediaType"
         }
       }
     }

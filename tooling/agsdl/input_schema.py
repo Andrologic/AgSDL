@@ -1,39 +1,20 @@
-"""Static checks for the experimental declared run input contract."""
-
-import copy
+"""Static checks shared by the declared run input contracts."""
 
 from . import valueschema
 from .graph import route_items, step_routes
-from .schemacheck import SchemaChecker
-from .validator import Checker, DOCUMENT_SCHEMA, Report, load_modules, validate_document
+
 
 PROTOTYPE_CONTRACT = "agsdl-prototype-run-input"
 
 
-def _prototype_schema():
-    root = copy.deepcopy(DOCUMENT_SCHEMA.root)
-    root["properties"]["contract"]["const"] = PROTOTYPE_CONTRACT
-    root["properties"]["flow"]["properties"]["input"] = {"$ref": "#/$defs/valueSchema"}
-    selection = {"type": "object", "required": ["input"], "additionalProperties": False,
-                 "properties": {"input": {"$ref": "#/$defs/path"}}}
-    root["$defs"]["operand"]["oneOf"].append(selection)
-    resource = copy.deepcopy(selection)
-    resource["properties"]["mediaType"] = {"$ref": "#/$defs/mediaType"}
-    root["$defs"]["message"]["properties"]["resources"]["additionalProperties"]["oneOf"].append(resource)
-    return SchemaChecker(root)
+def validate_prototype(document, modules=None):
+    """Keep the original validation entry point for prototype consumers."""
+    from .validator import validate_document
+
+    return validate_document(document, modules)
 
 
-PROTOTYPE_SCHEMA = _prototype_schema()
-
-
-class PrototypeReport(Report):
-    def as_json(self):
-        result = super().as_json()
-        result["contract"] = PROTOTYPE_CONTRACT
-        return result
-
-
-def _input_reads(document, report):
+def check_input_reads(document, report):
     flow = document.get("flow", {})
     schema = flow.get("input")
     if schema is not None:
@@ -90,19 +71,3 @@ def _input_reads(document, report):
             seen.add(name)
             scope = document.get("compositions", {}).get(name, {})
             where = ["compositions", name]
-
-
-def validate_prototype(document, modules=None):
-    """Validate the opt-in prototype, or use the ordinary validator unchanged."""
-    if not isinstance(document, dict) or document.get("contract") != PROTOTYPE_CONTRACT:
-        return validate_document(document, modules)
-    report = PrototypeReport()
-    modules = load_modules() if modules is None else modules
-    problems = PROTOTYPE_SCHEMA.check(document)
-    if problems:
-        for where, message in problems:
-            report.error("SHAPE", where, message)
-        return report
-    _input_reads(document, report)
-    Checker(document, modules, report).run()
-    return report
