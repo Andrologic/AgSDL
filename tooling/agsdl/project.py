@@ -11,13 +11,14 @@ from .graph import route_targets, step_routes
 from .portable_names import check_portable_name
 from .schemacheck import SchemaChecker, pointer
 from .validator import (
-    DOCUMENT_SCHEMA, DOCUMENT_SCHEMAS, LEGACY_CONTRACT, RUN_INPUT_PROTOTYPE, SCHEMA_DIR,
+    DOCUMENT_SCHEMA, DOCUMENT_SCHEMAS, LEGACY_CONTRACT, LEGACY_SCHEMA_FILE,
+    RUN_INPUT_PROTOTYPE, SCHEMA_DIR,
     Report, document_schema, validate_document,
 )
 
 MANIFEST = "agsdl.json"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project.schema.json"),
-                       {"agsdl.schema.json": DOCUMENT_SCHEMAS[LEGACY_CONTRACT]})
+                       {LEGACY_SCHEMA_FILE: DOCUMENT_SCHEMAS[LEGACY_CONTRACT]})
 FORMAT_2 = "agsdl-project-2"
 PROTOTYPE_FORMAT = "agsdl-project-prototype-host-settings"
 RUN_INPUT_FORMAT = "agsdl-project-prototype-run-input"
@@ -31,7 +32,7 @@ PROTOTYPE_SCHEMA = SchemaChecker({
         "projectFormat": {"const": PROTOTYPE_FORMAT},
         "contract": {"const": LEGACY_CONTRACT},
     },
-}, SCHEMA.references)
+}, {"agsdl.schema.json": DOCUMENT_SCHEMAS[LEGACY_CONTRACT]})
 RUN_INPUT_SCHEMA = SchemaChecker({
     **SCHEMA.root,
     "properties": {
@@ -39,7 +40,7 @@ RUN_INPUT_SCHEMA = SchemaChecker({
         "projectFormat": {"const": RUN_INPUT_FORMAT},
         "contract": {"const": RUN_INPUT_PROTOTYPE},
     },
-}, {"agsdl.schema.json": DOCUMENT_SCHEMAS[RUN_INPUT_PROTOTYPE]})
+}, {LEGACY_SCHEMA_FILE: DOCUMENT_SCHEMAS[RUN_INPUT_PROTOTYPE]})
 SECTIONS = ("agents", "compositions", "content", "skills", "mcpServers")
 
 

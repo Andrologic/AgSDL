@@ -16,7 +16,8 @@ optional `$schema` describes the manifest and is omitted from the assembled
 document. See the schemas for [format 1](../schema/project.schema.json) and
 [format 2](../schema/project-2.schema.json).
 
-Format 1 assembles `agsdl-0.4.0` documents. Format 2 also supports
+Format 1 assembles `agsdl-0.4.0` documents and refers to the bundled
+[0.4.0 document schema](../schema/agsdl-0.4.schema.json). Format 2 also supports
 `agsdl-0.5.0`. Readers of format 2 accept existing
 `agsdl-project-prototype-run-input` manifests with the
 `agsdl-prototype-run-input` contract. Use format 2 and `agsdl-0.5.0` when

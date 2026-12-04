@@ -38,25 +38,20 @@ def _load_schema(name):
 
 
 DOCUMENT_SCHEMA = _load_schema("agsdl.schema.json")
+LEGACY_SCHEMA_FILE = "agsdl-0.4.schema.json"
 MODULE_SCHEMA = _load_schema("harness-module.schema.json")
 
 
-def _document_schema_for(contract):
+def _prototype_schema():
     root = deepcopy(DOCUMENT_SCHEMA.root)
-    root["properties"]["contract"]["const"] = contract
-    if contract == LEGACY_CONTRACT:
-        del root["properties"]["flow"]["properties"]["input"]
-        defs = root["$defs"]
-        defs["operand"]["oneOf"].remove({"$ref": "#/$defs/inputSelection"})
-        resources = defs["message"]["properties"]["resources"]["additionalProperties"]
-        resources["oneOf"].remove({"$ref": "#/$defs/inputResource"})
+    root["properties"]["contract"]["const"] = RUN_INPUT_PROTOTYPE
     return SchemaChecker(root)
 
 
 DOCUMENT_SCHEMAS = {
     CONTRACT: DOCUMENT_SCHEMA,
-    LEGACY_CONTRACT: _document_schema_for(LEGACY_CONTRACT),
-    RUN_INPUT_PROTOTYPE: _document_schema_for(RUN_INPUT_PROTOTYPE),
+    LEGACY_CONTRACT: _load_schema(LEGACY_SCHEMA_FILE),
+    RUN_INPUT_PROTOTYPE: _prototype_schema(),
 }
 
 
