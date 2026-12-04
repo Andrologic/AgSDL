@@ -1,7 +1,8 @@
 {
-  "document": "../../examples/prototypes/venue-input.json",
+  "document": "../examples/venue-input.json",
   "accepted": {
     "input": { "city": "Paris" },
+    "entryResource": { "value": { "city": "Paris" }, "mediaType": "application/json" },
     "lookupArguments": { "city": "Paris" },
     "requestedCityResource": { "value": "Paris", "mediaType": "application/json" },
     "compareOutput": { "results": { "city": "Lyon" } },

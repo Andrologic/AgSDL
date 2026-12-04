@@ -244,6 +244,59 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual((restored / "agsdl.json").read_bytes(), manifest_path.read_bytes())
         self.assertEqual((restored / HINT_FILE).read_bytes(), (project / HINT_FILE).read_bytes())
 
+    def test_reads_run_input_prototype_archive_and_reexports_with_format_2(self):
+        project = self.base / "venue"
+        project.mkdir()
+        document = json.loads((TOOLING.parent / "examples/venue-input.json").read_bytes())
+        manifest = {**document, "projectFormat": "agsdl-project-prototype-run-input",
+                    "contract": "agsdl-prototype-run-input"}
+        raw = json.dumps(manifest).encode()
+        (project / "agsdl.json").write_bytes(raw)
+        self.cli("pack", project, self.archive)
+
+        def legacy_inventory(entries):
+            for info, data in entries:
+                if info.filename == "archive.json":
+                    index = json.loads(data)
+                    index["archiveFormat"] = "agsdl-archive-prototype-run-input"
+                    data = json.dumps(index).encode()
+                yield info, data
+
+        self.rewrite(legacy_inventory)
+        restored = self.base / "legacy"
+        self.cli("unpack", self.archive, restored)
+        self.assertEqual((restored / "agsdl.json").read_bytes(), raw)
+        repacked = self.base / "repacked.agsdl"
+        self.cli("pack", restored, repacked)
+        self.assertEqual(archive_tool.inspect_archive(repacked)["inventory"]["archiveFormat"],
+                         "agsdl-archive-2")
+
+    @unittest.skipUnless(shutil.which("git"), "Git is required for history")
+    def test_official_run_input_archive_preserves_prototype_history(self):
+        project = self.base / "venue"
+        project.mkdir()
+        document = json.loads((TOOLING.parent / "examples/venue-input.json").read_bytes())
+        manifest = project / "agsdl.json"
+        prototype = json.dumps({**document, "projectFormat": "agsdl-project-prototype-run-input",
+                                "contract": "agsdl-prototype-run-input"}).encode()
+        manifest.write_bytes(prototype)
+        store = self.base / "venue.bundle"
+        first = self.cli("version", project, store, "-m", "Prototype").stdout.strip()
+        official = json.dumps({**document, "projectFormat": "agsdl-project-2"}).encode()
+        manifest.write_bytes(official)
+        self.cli("version", project, store, "-m", "Official contract")
+        self.cli("pack", project, self.archive, "--history", store)
+
+        restored = self.base / "restored"
+        self.cli("unpack", self.archive, restored, "--with-history")
+        self.assertEqual((restored / "agsdl.json").read_bytes(), official)
+        clone = self.base / "history"
+        subprocess.run(["git", "clone", "-b", "versions", str(restored / ".agsdl-history.bundle"),
+                        str(clone)], check=True, capture_output=True)
+        old = subprocess.run(["git", "-C", str(clone), "show", f"{first}:agsdl.json"],
+                             check=True, capture_output=True)
+        self.assertEqual(old.stdout, prototype)
+
     def test_project_2_without_presentation_can_use_hosts_as_input(self):
         project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
         manifest_path = project / "agsdl.json"

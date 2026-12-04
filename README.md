@@ -36,7 +36,8 @@ archive inventory uses `agsdl-archive-1`.
 
 | Language edition | Status |
 | --- | --- |
-| **0.4.0** | Current edition, tag [`v0.4.0`](https://github.com/Andrologic/AgSDL/tree/v0.4.0) (2026-11-20). |
+| **0.5.0** | Unreleased edition in this tree. Adds [declared run input](spec/flow.md#declared-run-input). |
+| 0.4.0 | Published edition, tag [`v0.4.0`](https://github.com/Andrologic/AgSDL/tree/v0.4.0) (2026-11-20). |
 | 0.3.0 | Previous edition, tag [`v0.3.0`](https://github.com/Andrologic/AgSDL/tree/v0.3.0) (2026-11-05). |
 
 AgSDL is not stable. Expect breaking changes until 1.0.
@@ -66,7 +67,7 @@ until it is ready.
 
 ```json
 {
-  "contract": "agsdl-0.4.0",
+  "contract": "agsdl-0.5.0",
   "id": "write-and-review",
   "title": "Write and review",
   "description": "A developer writes a change; a fresh reviewer sends it back until it is ready.",

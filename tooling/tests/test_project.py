@@ -12,6 +12,7 @@ TOOLING = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLING))
 from agsdl import ProjectError, jsoninput, load_project, validate_path
 from agsdl.project import SCHEMA_2
+from agsdl.schemacheck import SchemaChecker
 
 REPO = TOOLING.parent
 EXAMPLE = REPO / "examples/review-project"
@@ -28,6 +29,20 @@ class ProjectTest(unittest.TestCase):
 
     def save(self):
         self.entry.write_text(json.dumps(self.manifest), encoding="utf-8")
+
+    def test_format_1_uses_its_bundled_language_schema(self):
+        schemas = REPO / "schema"
+        bundled = {name: SchemaChecker(jsoninput.load(schemas / name))
+                   for name in ("agsdl.schema.json", "agsdl-0.4.schema.json")}
+        project = SchemaChecker(jsoninput.load(schemas / "project.schema.json"), bundled)
+        manifest = {"projectFormat": "agsdl-project-1", "contract": "agsdl-0.4.0",
+                    "id": "test", "agents": {}}
+        self.assertEqual(project.check(manifest), [])
+        self.assertEqual([path for path, _ in project.check(dict(manifest, contract="agsdl-0.5.0"))],
+                         ["/contract"])
+        manifest["flow"] = {"entry": "one", "steps": {"one": {"type": "call", "command": "true"}},
+                            "input": {"type": "string"}}
+        self.assertTrue(project.check(manifest))
 
     def test_presentation_host_count_is_checked_before_individual_entries(self):
         self.manifest["projectFormat"] = "agsdl-project-2"

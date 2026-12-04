@@ -10,22 +10,37 @@ from . import jsoninput
 from .graph import route_targets, step_routes
 from .portable_names import check_portable_name
 from .schemacheck import SchemaChecker, pointer
-from .validator import DOCUMENT_SCHEMA, SCHEMA_DIR, Report, validate_document
+from .validator import (
+    DOCUMENT_SCHEMA, DOCUMENT_SCHEMAS, LEGACY_CONTRACT, LEGACY_SCHEMA_FILE,
+    RUN_INPUT_PROTOTYPE, SCHEMA_DIR,
+    Report, document_schema, validate_document,
+)
 
 MANIFEST = "agsdl.json"
 SCHEMA = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project.schema.json"),
-                       {"agsdl.schema.json": DOCUMENT_SCHEMA})
+                       {LEGACY_SCHEMA_FILE: DOCUMENT_SCHEMAS[LEGACY_CONTRACT]})
 FORMAT_2 = "agsdl-project-2"
 PROTOTYPE_FORMAT = "agsdl-project-prototype-host-settings"
-SCHEMA_2 = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project-2.schema.json"), SCHEMA.references)
+RUN_INPUT_FORMAT = "agsdl-project-prototype-run-input"
+SCHEMA_2 = SchemaChecker(jsoninput.load(Path(SCHEMA_DIR) / "project-2.schema.json"),
+                         {"agsdl.schema.json": DOCUMENT_SCHEMA})
 PROTOTYPE_SCHEMA = SchemaChecker({
     **SCHEMA_2.root,
     "required": [*SCHEMA_2.root["required"], "presentationHosts"],
     "properties": {
         **SCHEMA_2.root["properties"],
         "projectFormat": {"const": PROTOTYPE_FORMAT},
+        "contract": {"const": LEGACY_CONTRACT},
     },
-}, SCHEMA.references)
+}, {"agsdl.schema.json": DOCUMENT_SCHEMAS[LEGACY_CONTRACT]})
+RUN_INPUT_SCHEMA = SchemaChecker({
+    **SCHEMA.root,
+    "properties": {
+        **SCHEMA.root["properties"],
+        "projectFormat": {"const": RUN_INPUT_FORMAT},
+        "contract": {"const": RUN_INPUT_PROTOTYPE},
+    },
+}, {LEGACY_SCHEMA_FILE: DOCUMENT_SCHEMAS[RUN_INPUT_PROTOTYPE]})
 SECTIONS = ("agents", "compositions", "content", "skills", "mcpServers")
 
 
@@ -189,6 +204,9 @@ def _assemble(project, manifest, entry):
     elif marker == FORMAT_2:
         schema = SCHEMA_2
         project.format_level = 3
+    elif marker == RUN_INPUT_FORMAT:
+        schema = RUN_INPUT_SCHEMA
+        project.format_level = 3
     check_shape(schema, manifest, lambda where: MANIFEST + "#" + where)
     if "presentationHosts" in manifest:
         check_input_location(entry, MANIFEST)
@@ -216,7 +234,7 @@ def _assemble(project, manifest, entry):
         components.append(("flow", doc["flow"], ["flow"]))
 
     # Check shapes before walking routes or treating any field as a URI.
-    check_shape(DOCUMENT_SCHEMA, doc, project.location)
+    check_shape(document_schema(doc), doc, project.location)
     for name, filename in manifest.get("settingsFiles", {}).items():
         agent = doc["agents"].get(name)
         if agent is None or "harnessSettings" in agent:

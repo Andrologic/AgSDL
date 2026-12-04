@@ -1,5 +1,6 @@
-"""Static validation of AgSDL 0.4.0 documents."""
+"""Static validation of AgSDL documents."""
 
+from copy import deepcopy
 import json
 import os
 import stat
@@ -8,10 +9,12 @@ from collections import deque
 from . import jsoninput, valueschema
 from .graph import (Graph, GraphBudget, GraphLimitError, analyse_joins, open_body_forks,
                     route_items, route_targets, step_routes)
+from .input_schema import PROTOTYPE_CONTRACT as RUN_INPUT_PROTOTYPE, check_input_reads
 from .permissions import command_prefix, covers_all, effect_for, effects_in_use, normalize, outside, shell_denied
 from .schemacheck import SchemaChecker, pointer
 
-CONTRACT = "agsdl-0.4.0"
+CONTRACT = "agsdl-0.5.0"
+LEGACY_CONTRACT = "agsdl-0.4.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPOSITORY = os.path.dirname(os.path.dirname(HERE))
 SCHEMA_DIR = os.path.join(REPOSITORY, "schema")
@@ -35,7 +38,26 @@ def _load_schema(name):
 
 
 DOCUMENT_SCHEMA = _load_schema("agsdl.schema.json")
+LEGACY_SCHEMA_FILE = "agsdl-0.4.schema.json"
 MODULE_SCHEMA = _load_schema("harness-module.schema.json")
+
+
+def _prototype_schema():
+    root = deepcopy(DOCUMENT_SCHEMA.root)
+    root["properties"]["contract"]["const"] = RUN_INPUT_PROTOTYPE
+    return SchemaChecker(root)
+
+
+DOCUMENT_SCHEMAS = {
+    CONTRACT: DOCUMENT_SCHEMA,
+    LEGACY_CONTRACT: _load_schema(LEGACY_SCHEMA_FILE),
+    RUN_INPUT_PROTOTYPE: _prototype_schema(),
+}
+
+
+def document_schema(document):
+    marker = document.get("contract") if isinstance(document, dict) else None
+    return DOCUMENT_SCHEMAS.get(marker, DOCUMENT_SCHEMA) if isinstance(marker, str) else DOCUMENT_SCHEMA
 
 
 class ModuleError(Exception):
@@ -111,6 +133,7 @@ def load_modules(directory=MODULES_DIR):
 
 class Report:
     def __init__(self):
+        self.contract = CONTRACT
         self.diagnostics = []
         self.joins = {}
         self._seen = set()
@@ -140,7 +163,7 @@ class Report:
 
     def as_json(self):
         return {
-            "contract": CONTRACT,
+            "contract": self.contract,
             "valid": self.valid,
             "diagnostics": self.diagnostics,
             "joins": self.joins,
@@ -163,11 +186,15 @@ def validate_bytes(data, modules=None):
 def validate_document(document, modules=None, report=None):
     report = report or Report()
     modules = load_modules() if modules is None else modules
-    problems = DOCUMENT_SCHEMA.check(document)
+    shape = document_schema(document)
+    report.contract = shape.root["properties"]["contract"]["const"]
+    problems = shape.check(document)
     if problems:
         for where, message in problems:
             report.error("SHAPE", where, message)
         return report
+    if report.contract != LEGACY_CONTRACT:
+        check_input_reads(document, report)
     Checker(document, modules, report).run()
     return report
 

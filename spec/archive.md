@@ -76,7 +76,7 @@ can verify the bundle as opaque bytes and open the snapshot. A reader importing
 the history must additionally verify its Git contents.
 
 Format 1 admits only project format 1. Format 2 admits project formats 1
-and 2 and the experimental project marker, both in the snapshot and in
+and 2 and both experimental project markers, in the snapshot and in
 each included revision. Writers use archive format 1 if the snapshot and
 all included revisions use project format 1. Otherwise they use archive
 format 2. Selecting a format never rewrites a manifest or a Git commit.
@@ -88,6 +88,13 @@ experimental bundle, at least one reachable revision must use the
 experimental project marker. An experimental archive without a bundle
 requires an experimental snapshot. A snapshot-only reader checks the
 snapshot's format. A history reader also checks every reachable revision.
+
+Format 2 readers also accept existing `agsdl-archive-prototype-run-input`
+archives. That marker requires an `agsdl-project-prototype-run-input`
+snapshot and carries no history. A new export uses archive format 2,
+including when it preserves a prototype snapshot or an ancestor with a
+prototype manifest. The accepted value of a particular run belongs to the
+host's run state. The portable archive carries the declaration.
 
 For reproducible snapshot exports, the reference tool sorts the entries,
 uses a fixed ZIP timestamp and records only the executable bit from the source

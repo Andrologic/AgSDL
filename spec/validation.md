@@ -9,7 +9,8 @@ exist, that the host grants the permissions, or that the flow terminates.
 
 1. **Parse**: the input is JSON as required by
    [Document](document.md#json-input).
-2. **Shape**: the document matches the [schema](../schema/agsdl.schema.json).
+2. **Shape**: the document matches the schema for its contract.
+   The [current schema](../schema/agsdl.schema.json) describes AgSDL 0.5.0.
    A shape failure stops the checks.
 3. **Semantics**: references, routes, messages, joins, compositions,
    permissions.
@@ -21,7 +22,7 @@ A report is a JSON object:
 
 ```json
 {
-  "contract": "agsdl-0.4.0",
+  "contract": "agsdl-0.5.0",
   "valid": false,
   "diagnostics": [
     {
@@ -37,6 +38,8 @@ A report is a JSON object:
 }
 ```
 
+- `contract` identifies the recognized document contract. For an unreadable
+  document or unrecognized marker it identifies the current edition.
 - `valid` is `false` when at least one diagnostic has severity `error`.
 - `path` is a JSON Pointer into the document. Diagnostics about a body step of
   an expanded composition also give `step`, the list of step names leading to
@@ -59,7 +62,7 @@ A report is a JSON object:
 | `DUPLICATE` | A target appears twice in one route. |
 | `ROUTES` | A route does not fit its step: wrong outcome keys, an approval without choices, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, an entry that is a join. |
 | `UNREACHABLE` | A step cannot be reached from the entry, or from the flow's `onError`. |
-| `MESSAGE_PATH` | A selection or operand path does not exist in the declared output it reads, a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a route fans out over instructions while another of its targets uses them as one prompt. |
+| `MESSAGE_PATH` | A path cannot be read from its declared source, a run input selector or initial call operand violates the [run input rules](flow.md#declared-run-input), a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a route fans out over instructions while another of its targets uses them as one prompt. |
 | `PROMPT` | An agent step receives a prompt on some routes but not on others, and has no default prompt. |
 | `DELIVERY` | `delivery` is used with `"instance": "new"`. |
 | `JOIN` | A join breaks a [shape rule](flow.md#shape-rules). |
@@ -80,6 +83,13 @@ A report is a JSON object:
 | `HARNESS_UNVERIFIED` | No module is known for the agent's harness. |
 | `FANOUT_VISITS` | A step in the paths of a fan-out has a `maxVisits` below the fan-out's `max`, or has one while the fan-out has no `max`: each element is a visit. |
 | `SHARED_INSTANCE_PARALLEL` | Two steps that can run at the same time share an instance, or one step can run in several paths of a fan-out, and no step involved declares `delivery`; or a step after a join with `remaining: "finish"` shares an instance with one of its branches and does not declare `delivery: "queue"`. |
+
+## Launch diagnostics
+
+`INPUT_INVALID` is a host diagnostic. A missing input, unexpected input
+or value that violates the declared schema rejects launch before the
+entry step. Its path is a JSON Pointer into the submitted value, or the
+empty pointer for the value as a whole. See [Declared run input](flow.md#declared-run-input).
 
 ## What validators do not check
 

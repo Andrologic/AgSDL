@@ -2,6 +2,14 @@
 
 Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
 
+## Unreleased
+
+- AgSDL 0.5.0 adds declared run input. The host validates the launch value
+  before starting any step and retains it for the run. MCP arguments and
+  route resources can select it independently of the preceding output.
+- Format 2 projects and archives carry the new document contract. The
+  reference reader also opens old experimental run-input exports.
+
 ## 0.5.0 (2026-11-22)
 
 This distribution adds two formats for sharing AgSDL 0.4.0 documents.

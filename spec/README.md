@@ -1,11 +1,9 @@
-# AgSDL 0.4.0 specification
+# AgSDL 0.5.0 specification
 
-Status: **published 2026-11-20, not stable.** The contract marker is
-`agsdl-0.4.0`. The 0.3.0 edition is available at its
-[Git tag](https://github.com/Andrologic/AgSDL/tree/v0.3.0).
-The document fields carry over from 0.3.0. Hosts adopting 0.4.0 also
-implement the [delivery](flow.md#confirming-a-steer) and
-[run termination](flow.md#stopping-and-recovering-a-run) rules.
+Status: **unreleased, not stable.** The contract marker is `agsdl-0.5.0`.
+This edition retains the execution rules of [AgSDL 0.4.0](https://github.com/Andrologic/AgSDL/tree/v0.4.0)
+and adds [declared run input](flow.md#declared-run-input). Earlier
+published editions remain available from their tags.
 
 AgSDL describes **agents** and the **flows** that connect them. A document
 says what each agent is, what it may do, which harness runs it, and how work
@@ -29,13 +27,10 @@ The [JSON Schema](../schema/agsdl.schema.json) enforces the shapes described
 here. It creates no meaning on its own: when the schema and this text
 disagree, this text wins and the schema is a defect.
 
-Distribution v0.5.0 includes two companion formats. The [project folder format](project.md) assembles a 0.4.0 document
-from local component files. A [portable archive](archive.md) carries the folder
-and optional Git versions.
-
-The current [project](project.md) and [archive](archive.md) specifications
-also define format 2 for versioned host presentation files. Both formats
-assemble the same AgSDL 0.4.0 document.
+The [project folder format](project.md) assembles a document from
+local component files. A [portable archive](archive.md) carries the
+folder and optional Git versions. Use project and archive format 2 to
+share a project that uses the new language edition.
 
 ## Principles
 
@@ -62,7 +57,7 @@ assemble the same AgSDL 0.4.0 document.
 The key words MUST, MUST NOT, SHOULD and MAY are used as in
 [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
-- **Document**: one JSON file with contract `agsdl-0.4.0`.
+- **Document**: one JSON file with a declared AgSDL contract.
 - **Host**: the software that runs a document, for example Argentic.
 - **Harness**: the software that runs one agent's loop.
 - **Validator**: software that checks a document without running it.
