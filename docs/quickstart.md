@@ -38,7 +38,7 @@ For completion and checks while you type, add the schema at the top of the
 document, in any editor that reads JSON Schema:
 
 ```json
-"$schema": "https://raw.githubusercontent.com/Andrologic/AgSDL/main/schema/agsdl.schema.json",
+"$schema": "https://raw.githubusercontent.com/Andrologic/AgSDL/v0.6.0/schema/agsdl.schema.json",
 ```
 
 ## 2. A diagnostic

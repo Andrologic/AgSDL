@@ -2,13 +2,22 @@
 
 Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
 
-## Unreleased
+## 0.6.0 (2026-12-04)
 
-- AgSDL 0.5.0 adds declared run input. The host validates the launch value
-  before starting any step and retains it for the run. MCP arguments and
-  route resources can select it independently of the preceding output.
-- Format 2 projects and archives carry the new document contract. The
-  reference reader also opens old experimental run-input exports.
+This distribution ships AgSDL language edition 0.5.0 and project and
+archive format 2.
+
+- `flow.input` declares a typed launch value. The host checks it before any
+  step starts and keeps the accepted value with the run. MCP arguments and
+  route resources can read it independently of the preceding output.
+- Format 2 projects can declare host presentation files, such as a launch
+  hint, and preserve them in snapshots and Git history. Format 2 also
+  carries the new document contract.
+- The reference reader opens AgSDL 0.4.0 documents, format 1 packages and
+  existing experimental exports. The bundled 0.4.0 schema keeps format 1
+  manifests independently validatable offline.
+- The portable archive reader rejects Windows device names with spaces
+  before the extension. The Windows job tests this case.
 
 ## 0.5.0 (2026-11-22)
 
