@@ -1,8 +1,7 @@
 # AgSDL agent instructions
 
-Distribution v0.5.0 ships the AgSDL 0.4.0 language edition with contract
-marker `agsdl-0.4.0`, project format 1 and archive format 1. The
-unreleased edition uses `agsdl-0.5.0` with project and archive format 2.
+Distribution v0.6.0 ships the AgSDL 0.5.0 language edition with contract
+marker `agsdl-0.5.0`, project format 2 and archive format 2.
 Earlier editions remain in their tags.
 Do not describe AgSDL as stable.
 

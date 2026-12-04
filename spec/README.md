@@ -1,6 +1,6 @@
 # AgSDL 0.5.0 specification
 
-Status: **unreleased, not stable.** The contract marker is `agsdl-0.5.0`.
+Status: **published 2026-12-04 in distribution v0.6.0, not stable.** The contract marker is `agsdl-0.5.0`.
 This edition retains the execution rules of [AgSDL 0.4.0](https://github.com/Andrologic/AgSDL/tree/v0.4.0)
 and adds [declared run input](flow.md#declared-run-input). Earlier
 published editions remain available from their tags.
