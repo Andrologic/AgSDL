@@ -36,7 +36,18 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
+      # On PRs, the latest Python runs the full suite. Check syntax and
+      # representative tooling behavior on the minimum supported version.
+      - name: Check Python 3.9 compatibility
+        if: matrix.python-version == '3.9' && github.event_name == 'pull_request'
+        run: |
+          python -m compileall -q scripts tooling/agsdl tooling/tests
+          cd tooling/tests
+          python -m unittest -v \
+            test_validator test_runs test_project test_input_schema test_run_input \
+            test_archive.ArchiveTest.test_offline_history_and_branch
       - name: Check repository, validator, conformance cases and examples
+        if: matrix.python-version != '3.9' || github.event_name != 'pull_request'
         run: ./scripts/check.sh
 
   windows-archive:
@@ -50,7 +61,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.x'
-      # Linux runs all archive tests on every PR. Keep Windows coverage of
+      # The latest Python runs all archive tests on every PR. Check Windows
       # filesystem behavior and Git round trips before merging.
       - name: Check Windows archive round trips and portable names
         if: github.event_name == 'pull_request'
