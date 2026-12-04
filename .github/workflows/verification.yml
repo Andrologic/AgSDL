@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: repository-checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     name: check (Python ${{ matrix.python-version }})
@@ -26,8 +30,10 @@ jobs:
           - python-version: '3.x'
             os: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Check repository, validator, conformance cases and examples
@@ -38,12 +44,27 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.x'
-      - name: Check archive CLI round trips with and without Git
-        run: python -m unittest discover -s tooling/tests -p test_archive.py
-      - name: Check portable archive names
+      # Linux runs all archive tests on every PR. Keep Windows coverage of
+      # filesystem behavior and Git round trips before merging.
+      - name: Check Windows archive round trips and portable names
+        if: github.event_name == 'pull_request'
         working-directory: tooling/tests
-        run: python -m unittest -v test_archive_files.ArchiveFilesTest.test_portable_names
+        run: >-
+          python -m unittest -v
+          test_archive.ArchiveTest.test_reproducible_relocated_snapshot_and_inventory
+          test_archive.ArchiveTest.test_executable_metadata_survives_unpack_and_repack
+          test_archive.ArchiveTest.test_presentation_round_trip_without_git_or_host_decoder
+          test_archive.ArchiveTest.test_offline_history_and_branch
+          test_archive_files.ArchiveFilesTest.test_portable_names
+      - name: Run the Windows archive suite
+        if: github.event_name != 'pull_request'
+        working-directory: tooling/tests
+        run: >-
+          python -m unittest -v test_archive
+          test_archive_files.ArchiveFilesTest.test_portable_names
