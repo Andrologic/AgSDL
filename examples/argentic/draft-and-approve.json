@@ -1,0 +1,62 @@
+{
+  "contract": "agsdl-0.5.0",
+  "id": "draft-and-approve",
+  "title": "Draft a release note for approval",
+  "description": "An Argentic writer drafts a note. A person can accept it, request revisions or discard it.",
+  "agents": {
+    "writer": {
+      "harness": "argentic",
+      "permissions": "read-only",
+      "instructions": "Write one sentence for users about the change in the input resource. Use only the supplied facts. When revising, consider the previous draft and the reviewer's feedback. Submit the sentence as the note result.",
+      "results": {
+        "note": { "required": true, "mediaType": "text/plain" }
+      }
+    }
+  },
+  "flow": {
+    "input": {
+      "type": "object",
+      "properties": { "change": { "type": "string" } },
+      "required": ["change"],
+      "additionalProperties": false
+    },
+    "entry": "draft",
+    "steps": {
+      "draft": {
+        "type": "agent",
+        "agent": "writer",
+        "maxVisits": 3,
+        "prompt": "Draft the release note.",
+        "next": {
+          "step": "review",
+          "message": {
+            "resources": {
+              "change": { "input": ["change"] },
+              "draft": { "from": ["results", "note"] }
+            }
+          }
+        }
+      },
+      "review": {
+        "type": "approval",
+        "title": "Accept the release note?",
+        "description": "For a revision, describe the requested change in a comment. Up to three drafts are available.",
+        "next": {
+          "accept": [],
+          "discard": [],
+          "revise": {
+            "step": "draft",
+            "message": {
+              "prompt": "Revise the release note.",
+              "resources": {
+                "input": { "input": [] },
+                "previous": { "from": ["message", "resources", "draft"] },
+                "feedback": { "from": ["comment"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

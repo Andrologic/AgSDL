@@ -2,6 +2,17 @@
 
 Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
 
+## Unreleased
+
+- Three [AgSDL 0.5.0 examples](examples/argentic/README.md) run on the
+  standalone Argentic host. They cover human review, revisions and a
+  fact check by a second agent.
+- Three steer scenarios now check that the receiving agent gets the
+  sender's text in `resources.text` with no prompt. The delivery rules
+  are unchanged.
+- The `shape-wrong-contract` case uses an unknown marker so readers that
+  support AgSDL 0.3.0 can run the same case.
+
 ## 0.6.0 (2026-12-04)
 
 This distribution ships AgSDL language edition 0.5.0 and project and

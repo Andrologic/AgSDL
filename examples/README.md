@@ -1,16 +1,27 @@
 # Examples
 
-Complete AgSDL 0.4.0 documents. Each one is valid. Validate them all from
-`tooling/`:
+Start with the [Argentic examples](argentic/README.md) to run AgSDL 0.5.0
+without editing a document. The first example needs no model provider.
+
+Of the documents in this directory, [venue input](venue-input.json) uses
+AgSDL 0.5.0 and the other top-level files use AgSDL 0.4.0. Validate them
+and the two project folders from `tooling/`.
 
 ```sh
-python3 -m agsdl ../examples/*.json
+python3 -m agsdl ../examples/*.json ../examples/review-project ../examples/presentation-project
 ```
+
+Validation checks the document and its harness modules. To run a flow,
+choose a [host](../README.md#implementations) that supports every harness
+and step type it uses. The [quickstart](../docs/quickstart.md#choosing-a-host)
+shows how to adapt a two-agent flow for standalone Argentic.
 
 ## Which one to read
 
 | You want to | Read |
 | --- | --- |
+| Try human approvals, revise a draft or check another agent's work | [Run the Argentic examples](argentic/README.md) |
+| Validate a launch value and reuse it after a review | [venue-input](venue-input.json) and its [walkthrough](../docs/run-input.md) |
 | Send work back and forth until a reviewer is satisfied | [write-and-review](write-and-review.json) |
 | Get several independent opinions and decide by vote | [parallel-review](parallel-review.json) |
 | Let the tests, not the agent, decide when the work is done | [fix-until-green](fix-until-green.json) |
@@ -26,6 +37,10 @@ python3 -m agsdl ../examples/*.json
 
 | Example | Shows | Harnesses |
 | --- | --- | --- |
+| [change-review](argentic/change-review.json) | Two human decisions with a shared message and comments. | None |
+| [draft-and-approve](argentic/draft-and-approve.json) | A writer revises a draft using feedback and the original input. | Argentic |
+| [fact-check](argentic/fact-check.json) | A second agent checks a release note and submits a Boolean and a reason. | Argentic |
+| [venue-input](venue-input.json) | A typed launch value, route resources and MCP arguments from two sources. | Codex |
 | [write-and-review](write-and-review.json) | A loop by choice; a fresh reviewer each time; a completion check. | Codex, Claude Code |
 | [parallel-review](parallel-review.json) | Three parallel reviews, a quorum vote, a result schema, branch results sent back. | Claude Code, opencode |
 | [fix-until-green](fix-until-green.json) | A command call routed on its outcome, the test output sent to the same developer. | pi |
@@ -55,3 +70,5 @@ fictional.
 
 The [review project](review-project/agsdl.json) keeps its agent, instructions,
 flow, harness settings and MCP secret requirements in separate files.
+The [presentation project](presentation-project/agsdl.json) uses format 2
+to include a host-specific launch hint.

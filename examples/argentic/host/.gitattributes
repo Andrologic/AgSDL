@@ -1,0 +1,2 @@
+# The host verifies the exact policy bytes against the documented SHA-256.
+policy.json text eol=lf

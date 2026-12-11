@@ -20,8 +20,9 @@ connect them.
 - reference tooling that reads, validates and draws documents;
 - the decisions that explain the design, and the project's governance.
 
-Only the current edition is kept in the tree. Earlier editions remain
-available from their Git tags.
+The tree contains the current specification. The tools also read AgSDL
+0.4.0, so its document schema and test cases remain available here.
+Earlier specifications remain available from their Git tags.
 
 ## In scope
 

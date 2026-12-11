@@ -1,0 +1,70 @@
+{
+  "contract": "agsdl-0.5.0",
+  "id": "fact-check",
+  "title": "Write and fact-check a release note",
+  "description": "One agent writes a note. Another checks it against the original change and explains the verdict.",
+  "agents": {
+    "writer": {
+      "harness": "argentic",
+      "permissions": "read-only",
+      "instructions": "Use only the supplied change. Submit one sentence for users as the note result.",
+      "results": {
+        "note": { "required": true, "mediaType": "text/plain" }
+      }
+    },
+    "checker": {
+      "harness": "argentic",
+      "permissions": "read-only",
+      "instructions": "Compare the note with the original change. Submit accurate as true only if the note states the change without adding unsupported claims. In reason, quote the note and briefly explain your verdict.",
+      "results": {
+        "accurate": { "required": true, "schema": { "type": "boolean" } },
+        "reason": { "required": true, "mediaType": "text/plain" }
+      }
+    }
+  },
+  "flow": {
+    "input": {
+      "type": "object",
+      "properties": { "change": { "type": "string" } },
+      "required": ["change"],
+      "additionalProperties": false
+    },
+    "entry": "write",
+    "steps": {
+      "write": {
+        "type": "agent",
+        "agent": "writer",
+        "prompt": "Write a release note for the change in the input resource.",
+        "next": {
+          "step": "check",
+          "message": {
+            "resources": {
+              "change": { "input": ["change"] },
+              "note": { "from": ["results", "note"] }
+            }
+          }
+        }
+      },
+      "check": {
+        "type": "agent",
+        "agent": "checker",
+        "prompt": "Check the release note against the original change.",
+        "next": {
+          "step": "review",
+          "message": {
+            "resources": {
+              "change": { "input": ["change"] },
+              "accurate": { "from": ["results", "accurate"] },
+              "reason": { "from": ["results", "reason"] }
+            }
+          }
+        }
+      },
+      "review": {
+        "type": "approval",
+        "title": "Do you agree with the fact check?",
+        "next": { "agree": [], "disagree": [] }
+      }
+    }
+  }
+}

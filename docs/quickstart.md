@@ -98,8 +98,8 @@ of `/tmp/hello.json` with:
 - The keys of `review.next` are the reviewer's **choices**. The reviewer
   submits one with the `agsdl_submit_result` tool, and the flow follows it.
 - `"instance": "new"` gives the reviewer a fresh conversation for each review.
-  The writer keeps one conversation: on `revise`, it continues the same
-  mission.
+  The writer keeps one conversation. On `revise`, the writer receives the
+  reviewer's explanation in `resources.text` and continues the same mission.
 - `"ready": []` ends the run.
 
 ## 4. Draw it
@@ -122,8 +122,28 @@ flowchart LR
 The renderer draws the authored steps and routes. A choice whose route is
 empty leads to the end.
 
+## Choosing a host
+
+To run a complete AgSDL 0.5.0 document right away, try the
+[Argentic examples](../examples/argentic/README.md). Start with a human
+review, then add a model provider to draft and check release notes.
+
+The flow in step 3 needs a host that can run both Codex and Claude Code. The
+[Argentic standalone host](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix)
+supports Codex, Argentic and human approvals for AgSDL 0.5.0.
+To use Codex for both agents, change `agents.helper.harness` to `"codex"`
+in the document from step 3. Keep the helper's `read-only` permissions
+and the review step's fresh instance. Validate the edited file again
+with `python3 -m agsdl /tmp/hello.json`.
+
+Follow the [host setup instructions](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#build-and-open)
+to configure Codex, the workspace and the host policy. The host checks
+the actual environment before it starts a run.
+
 ## Next
 
+- The [run input walkthrough](run-input.md) previews MCP arguments locally
+  with a sample launch value and review result.
 - The [examples](../examples/README.md) show parallel reviews, one worker
   per file, steering, calls, approvals and compositions.
 - The [specification](../spec/README.md) defines every field.

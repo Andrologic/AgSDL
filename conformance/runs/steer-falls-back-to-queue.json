@@ -16,7 +16,9 @@
   "expect": {
     "run": "succeeded",
     "starts": { "start": 1, "watch": 1, "code": 1, "signal": 1, "review": 1 },
-    "messages": [{ "to": "signal", "prompt": "Update the changelog." }],
+    "messages": [
+      { "to": "signal", "prompt": null, "resources": { "text": "Update the changelog." } }
+    ],
     "joins": [
       {
         "join": "merge",
