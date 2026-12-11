@@ -1,4 +1,4 @@
-"""Tests for the AgSDL 0.4.0 reference validator."""
+"""Tests for the AgSDL reference validator."""
 
 import glob
 import json
@@ -156,6 +156,12 @@ class PermissionsTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_reference_reader_rejects_unsupported_edition(self):
+        # Other readers may still support this published edition.
+        document = {"contract": "agsdl-0.3.0", "id": "legacy", "agents": {}}
+        report = validate_document(document, {})
+        self.assertEqual([(d["code"], d["path"]) for d in report.diagnostics], [("SHAPE", "/contract")])
+
     def test_join_report(self):
         with open(os.path.join(CONFORMANCE, "cases", "join-direct-branch.json"), "rb") as handle:
             report = validate_bytes(handle.read(), load_modules(os.path.join(CONFORMANCE, "modules")))

@@ -15,7 +15,9 @@
     "run": "cancelled",
     "starts": { "start": 1, "watch": 1, "code": 1 },
     "cancelled": [{ "step": "code" }],
-    "messages": [{ "to": "signal", "nth": 1, "prompt": "Update the changelog." }],
+    "messages": [
+      { "to": "signal", "nth": 1, "prompt": null, "resources": { "text": "Update the changelog." } }
+    ],
     "joins": [],
     "failures": []
   }

@@ -59,6 +59,23 @@ def addressed(scenario):
 
 
 class RunScenarioTest(unittest.TestCase):
+    def check_default_messages(self, scenario, graph):
+        """Check prompt expectations when only one route can supply the message."""
+        incoming = graph.predecessors()
+        for message in scenario["expect"].get("messages", []):
+            addr = tuple(message["to"].split("/"))
+            target = graph.nodes.get(addr)
+            if not target or target.type != "agent" or addr == graph.root or "prompt" in target.decl:
+                continue
+            if len(incoming[addr]) != 1:
+                continue
+            edge = incoming[addr][0]
+            source = graph.nodes[edge.src]
+            if edge.kind != "normal" or edge.message is not None or source.type != "agent":
+                continue
+            if not graph.document["agents"][source.agent].get("instructs"):
+                self.assertIsNone(message.get("prompt"), f"{message['to']!r} receives text as a resource")
+
     def test_stop_events_have_one_action(self):
         for event in (
             {"stopRun": False},
@@ -88,7 +105,7 @@ class RunScenarioTest(unittest.TestCase):
                 report = validate_document(document, modules)
                 errors = [d for d in report.diagnostics if d["severity"] == "error"]
                 self.assertEqual(errors, [], "a scenario runs a valid document")
-                graph = Graph.for_flow(document)
+                graph = Graph.for_flow(document, covered=Graph.flow_error_covered(document))
                 steps = {addr: node.type for addr, node in graph.nodes.items() if node.decl is not None}
                 for addr in graph.composes:
                     steps.setdefault(addr, "compose")
@@ -109,6 +126,8 @@ class RunScenarioTest(unittest.TestCase):
                         self.assertIn(steps[addr], {"agent", "call"}, f"{address!r} needs no executor confirmation")
                     elif role == "work":
                         self.assertNotEqual(steps[addr], "join", f"a join does no work: {address!r}")
+
+                self.check_default_messages(scenario, graph)
 
                 attempts = set()
                 for event in scenario["timeline"]:
