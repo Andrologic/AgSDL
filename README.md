@@ -59,8 +59,11 @@ capabilities declared by each harness module.
 Argentic runs AgSDL flows. Applications can embed its Rust runtime or run
 `argentic-host` as a separate process. [Macro embeds the runtime](https://github.com/Andrologic/Macro/blob/9e4d8e1208160aa60d4ad1a36cb2de940fd040b3/src-tauri/Cargo.toml#L55-L57).
 
-For AgSDL 0.5.0, the standalone host supports configured Codex and Argentic
-agents and human approvals. It refuses `call` steps. A host embedding the
+Try the [AgSDL 0.5.0 examples for Argentic](examples/argentic/README.md).
+The first flow needs only a person to review a proposed change.
+
+The standalone host supports configured Codex and Argentic agents and
+human approvals for AgSDL 0.5.0. It refuses `call` steps. A host embedding the
 lower-level engine can support calls. Check the host profile before running
 a valid document. See [conformance coverage](conformance/README.md#implementation-coverage)
 for the scope of the validator and engine tests.

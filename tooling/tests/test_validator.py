@@ -1,6 +1,7 @@
 """Tests for the AgSDL reference validator."""
 
 import glob
+import hashlib
 import json
 import os
 import subprocess
@@ -18,6 +19,7 @@ from agsdl import jsoninput, load_modules, validate_bytes, validate_document  # 
 from agsdl.permissions import command_prefix, effect_for, effects_in_use, glob_matches  # noqa: E402
 from agsdl.graph import Graph, GraphBudget, GraphLimitError, analyse_joins  # noqa: E402
 from agsdl.mermaid import render  # noqa: E402
+from agsdl.run_input import RunInput  # noqa: E402
 from agsdl.validator import load_module  # noqa: E402
 
 CONFORMANCE = os.path.join(REPOSITORY, "conformance")
@@ -56,6 +58,40 @@ class ExamplesTest(unittest.TestCase):
                     report = validate_bytes(handle.read(), modules)
                 self.assertEqual(codes(report, "error"), [])
                 self.assertNotIn("HARNESS_UNVERIFIED", codes(report, "warning"))
+
+    def test_argentic_examples_accept_the_shared_message(self):
+        directory = os.path.join(EXAMPLES, "argentic")
+        with open(os.path.join(directory, "host", "message.json"), "rb") as handle:
+            resource = jsoninput.parse_bytes(handle.read())["resources"]["input"]
+        self.assertEqual(resource["mediaType"], "application/json")
+        paths = sorted(glob.glob(os.path.join(directory, "*.json")))
+        self.assertTrue(paths)
+        modules = load_modules(HARNESSES)
+        for path in paths:
+            with self.subTest(example=os.path.basename(path)):
+                with open(path, "rb") as handle:
+                    document = jsoninput.parse_bytes(handle.read())
+                report = validate_document(document, modules)
+                self.assertTrue(report.valid, report.diagnostics)
+                self.assertEqual(document["contract"], "agsdl-0.5.0")
+                flow = document["flow"]
+                RunInput.accept(flow, resource["value"])
+                for step in flow["steps"].values():
+                    self.assertNotEqual(step["type"], "call")
+                for agent in document["agents"].values():
+                    self.assertEqual(agent["harness"], "argentic")
+                    self.assertEqual(agent["permissions"], "read-only")
+
+    def test_argentic_host_command_approves_the_exact_policy_bytes(self):
+        directory = os.path.join(EXAMPLES, "argentic")
+        with open(os.path.join(directory, "host", "policy.json"), "rb") as handle:
+            policy = handle.read()
+        settings = jsoninput.parse_bytes(policy)
+        self.assertIs(settings["readOnly"], True)
+        self.assertEqual(settings["permissions"], "read-only")
+        digest = hashlib.sha256(policy).hexdigest()
+        with open(os.path.join(directory, "README.md"), encoding="utf-8") as handle:
+            self.assertIn(digest, handle.read())
 
 
 class ModulesTest(unittest.TestCase):

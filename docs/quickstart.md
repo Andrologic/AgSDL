@@ -124,7 +124,11 @@ empty leads to the end.
 
 ## Choosing a host
 
-This flow needs a host that can run both Codex and Claude Code. The
+To run a complete AgSDL 0.5.0 document right away, try the
+[Argentic examples](../examples/argentic/README.md). Start with a human
+review, then add a model provider to draft and check release notes.
+
+The flow in step 3 needs a host that can run both Codex and Claude Code. The
 [Argentic standalone host](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix)
 supports Codex, Argentic and human approvals for AgSDL 0.5.0.
 To use Codex for both agents, change `agents.helper.harness` to `"codex"`

@@ -1,0 +1,8 @@
+{
+  "resources": {
+    "input": {
+      "mediaType": "application/json",
+      "value": { "change": "You can now export reports as CSV." }
+    }
+  }
+}

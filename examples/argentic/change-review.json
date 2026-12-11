@@ -1,0 +1,30 @@
+{
+  "contract": "agsdl-0.5.0",
+  "id": "change-review",
+  "title": "Review a proposed change",
+  "description": "Check the change, then pass the original request and any comment to a final decision.",
+  "agents": {},
+  "flow": {
+    "input": {
+      "type": "object",
+      "properties": { "change": { "type": "string" } },
+      "required": ["change"],
+      "additionalProperties": false
+    },
+    "entry": "review",
+    "steps": {
+      "review": {
+        "type": "approval",
+        "title": "Is the change clear enough to announce?",
+        "description": "Add any context for the final decision in a comment.",
+        "next": { "ready": "confirm", "hold": [] }
+      },
+      "confirm": {
+        "type": "approval",
+        "title": "Include this change in the release notes?",
+        "description": "This records the decision. Nothing is published.",
+        "next": { "include": [], "omit": [] }
+      }
+    }
+  }
+}

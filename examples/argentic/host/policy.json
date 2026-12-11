@@ -1,0 +1,6 @@
+{
+  "owner": { "projectId": "agsdl-examples", "planId": "release-note", "branch": "demo" },
+  "sourceRevision": "1",
+  "permissions": "read-only",
+  "readOnly": true
+}
