@@ -34,6 +34,11 @@ required `--previous` sample or supply malformed JSON on the command line.
 
 ## Try it in a host
 
+Choose a host that supports MCP `call` steps. The example uses a fictional
+endpoint, so supply a test server or simulate the two tool responses. The
+[standalone Argentic host](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix)
+accepts declared run input but refuses `call` steps.
+
 Validate the document with `validate_document` before using the flow.
 Set `snapshot = RunInput.accept(flow, supplied_value)` before scheduling work.
 Use `snapshot.resolve_arguments` at MCP calls. On a route,

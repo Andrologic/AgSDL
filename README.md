@@ -23,8 +23,8 @@ agents is usually wired in code. So:
 
 AgSDL puts the agents and the flow between them in one document that people
 can review, tools can check and draw, and hosts can run on several harnesses.
-Its validator compares each agent with what its harness actually does, before
-anything runs.
+Before anything runs, the validator checks each agent against the capabilities
+declared by its harness module.
 
 ## Status
 
@@ -50,13 +50,20 @@ capabilities declared by each harness module.
 
 | Kind | Implementation | Status |
 | --- | --- | --- |
-| Validator | [Reference validator](tooling/README.md), in this repository | Ships in v0.6.0 |
+| Validator | [Python reference validator](tooling/README.md) | Reads AgSDL 0.4.0 and 0.5.0. |
+| Validator | [Argentic Core](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-core/README.md) | The Rust function `validate_document_json` reads AgSDL 0.3.0, 0.4.0 and 0.5.0. |
 | Renderer | [Mermaid renderer](tooling/README.md#draw), in this repository | Ships in v0.6.0 |
-| Harness modules | [Codex, Claude Code, opencode, pi](harnesses/README.md) | 2.0.0 for AgSDL 0.4.0 |
-| Host | [Argentic](https://github.com/Andrologic/argentic/tree/a4d0c5713dae4d8bd040bdbf64e8942cfdc291f2) | Its [host profile](https://github.com/Andrologic/argentic/blob/a4d0c5713dae4d8bd040bdbf64e8942cfdc291f2/crates/argentic-runtime/HOST.md) covers a subset of 0.3.0. The [0.4.0 changelog](CHANGELOG.md#040-2026-11-20) records the results for the [pre-release scenarios](https://github.com/Andrologic/AgSDL/tree/993fbef04f32cd49612ee1a12cc14c0137e5a712/conformance/runs) tested with the 0.3.0 marker. |
+| Harness modules | [Codex, Claude Code, opencode, pi](harnesses/README.md) | Version 2.0.0 targets AgSDL 0.4.0. The Python validator also uses these modules for 0.5.0. |
+| Host | [Argentic](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix) | Accepts AgSDL 0.3.0, 0.4.0 and 0.5.0. The host profile lists the supported formats and executors for each edition. |
 
 Argentic runs AgSDL flows. Applications can embed its Rust runtime or run
 `argentic-host` as a separate process. [Macro embeds the runtime](https://github.com/Andrologic/Macro/blob/9e4d8e1208160aa60d4ad1a36cb2de940fd040b3/src-tauri/Cargo.toml#L55-L57).
+
+For AgSDL 0.5.0, the standalone host supports configured Codex and Argentic
+agents and human approvals. It refuses `call` steps. A host embedding the
+lower-level engine can support calls. Check the host profile before running
+a valid document. See [conformance coverage](conformance/README.md#implementation-coverage)
+for the scope of the validator and engine tests.
 
 To list another implementation, open an issue.
 
@@ -99,8 +106,9 @@ until it is ready.
 }
 ```
 
-It is [`examples/write-and-review.json`](examples/write-and-review.json).
-The renderer draws its flow:
+The [example file](examples/write-and-review.json) uses the same
+flow with the 0.4.0 marker. Both editions use the same routing rules.
+Running this flow requires a host with both Codex and Claude Code support.
 
 ```mermaid
 flowchart LR
@@ -125,8 +133,8 @@ The validator checks the document and compares each agent with its
 
 ## What the validator catches
 
-The reviewer is `read-only`: it may read, never write or run commands. Move it
-to pi, which has no permission rules:
+The reviewer is `read-only`. It may read files but cannot write or run
+commands. Try changing its harness to pi.
 
 ```json
 "reviewer": {
@@ -154,6 +162,7 @@ levels a harness accepts.
 | You want to | Read |
 | --- | --- |
 | Write a first document | [Quickstart](docs/quickstart.md) |
+| Preview a typed launch value without running agents | [Declared run input](docs/run-input.md) |
 | Organize a standalone project | [Project folders](spec/project.md) and the [review project manifest](examples/review-project/agsdl.json) |
 | Share a project and its versions | [Portable archives](spec/archive.md) and [CLI examples](tooling/README.md#portable-archives) |
 | Understand the language | [Specification](spec/README.md) |
@@ -187,5 +196,5 @@ notice is in [NOTICE](NOTICE).
 The license grants no right to the AgSDL name. Only this repository defines
 AgSDL editions, and a modified specification must use another name. A tool or
 harness may say that it implements an edition, for example "implements
-AgSDL 0.4.0". The [conformance cases and run scenarios](conformance/README.md)
+AgSDL 0.5.0". The [conformance cases and run scenarios](conformance/README.md)
 let it check that claim.

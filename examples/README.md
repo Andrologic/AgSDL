@@ -1,16 +1,23 @@
 # Examples
 
-Complete AgSDL 0.4.0 documents. Each one is valid. Validate them all from
-`tooling/`:
+[Venue input](venue-input.json) uses AgSDL 0.5.0. The other standalone
+documents use AgSDL 0.4.0. Validate both editions and the two project
+folders from `tooling/`.
 
 ```sh
-python3 -m agsdl ../examples/*.json
+python3 -m agsdl ../examples/*.json ../examples/review-project ../examples/presentation-project
 ```
+
+Validation checks the document and its harness modules. To run a flow,
+choose a [host](../README.md#implementations) that supports every harness
+and step type it uses. The [quickstart](../docs/quickstart.md#choosing-a-host)
+shows how to adapt a two-agent flow for standalone Argentic.
 
 ## Which one to read
 
 | You want to | Read |
 | --- | --- |
+| Validate a launch value and reuse it after a review | [venue-input](venue-input.json) and its [walkthrough](../docs/run-input.md) |
 | Send work back and forth until a reviewer is satisfied | [write-and-review](write-and-review.json) |
 | Get several independent opinions and decide by vote | [parallel-review](parallel-review.json) |
 | Let the tests, not the agent, decide when the work is done | [fix-until-green](fix-until-green.json) |
@@ -26,6 +33,7 @@ python3 -m agsdl ../examples/*.json
 
 | Example | Shows | Harnesses |
 | --- | --- | --- |
+| [venue-input](venue-input.json) | A typed launch value, route resources and MCP arguments from two sources. | Codex |
 | [write-and-review](write-and-review.json) | A loop by choice; a fresh reviewer each time; a completion check. | Codex, Claude Code |
 | [parallel-review](parallel-review.json) | Three parallel reviews, a quorum vote, a result schema, branch results sent back. | Claude Code, opencode |
 | [fix-until-green](fix-until-green.json) | A command call routed on its outcome, the test output sent to the same developer. | pi |
@@ -55,3 +63,5 @@ fictional.
 
 The [review project](review-project/agsdl.json) keeps its agent, instructions,
 flow, harness settings and MCP secret requirements in separate files.
+The [presentation project](presentation-project/agsdl.json) uses format 2
+to include a host-specific launch hint.

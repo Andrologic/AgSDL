@@ -4,6 +4,30 @@ Cases are documents with the diagnostics a validator must report. Run
 scenarios are scripted runs with what a host must do. They let another
 implementation check that it reads and runs the contract declared by each document.
 
+The static cases and run scenarios exercise AgSDL 0.4.0. AgSDL 0.5.0
+retains those execution rules and adds [declared run input](#declared-run-input),
+which has a separate launch fixture.
+
+## Implementation coverage
+
+The [Python validator](../tooling/README.md) and
+[Argentic Core](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-core/README.md)
+agree on validity and the sets of error and warning codes for all 147
+static cases in this tree, using the same two modules.
+
+With simulated executors, the [Argentic engine](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/src/engine/host/conformance/mod.rs#L1621-L1694)
+matched this tree's expectations for all 49 scenarios it replayed. Its
+test driver skips [restart-resumes-run](runs/restart-resumes-run.json)
+because the engine cannot resume a running call after a host restart.
+Replay tests routing and recovery. The [standalone host profile](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix)
+lists the executors available for real runs.
+
+Argentic revision `24f3e2d` bundles an older copy of the corpus. Its
+[validator test](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-core/tests/conformance.rs#L115-L129)
+handles the old contract case separately, and its replay adjusts three
+steer expectations. When testing this tree, compare the reports and
+deliveries directly with the files here.
+
 ## Cases
 
 | Path | Content |
@@ -16,6 +40,10 @@ A case passes when a validator, using the modules in `modules/` only, reports
 exactly the expected set of error codes and the expected set of warning
 codes. A document is valid when it has no error. Paths and messages are not
 compared: implementations may word and locate diagnostics differently.
+
+[`shape-wrong-contract`](cases/shape-wrong-contract.json) uses the unknown
+marker `agsdl-unknown`. This checks rejection of an unrecognized marker
+without requiring a reader to reject a published edition it supports.
 
 The reference validator runs every case in its tests:
 
@@ -39,7 +67,9 @@ Cases check what a validator reports. Run scenarios check what a host does:
 each one scripts a run of a valid document and states what the specification
 requires of the host in it. This repository runs no flow. Its tests check that
 each scenario is well formed, that its document is valid, and that every step
-it names exists. A host checks itself by replaying the scenarios.
+it names exists. They also flag impossible prompt expectations on direct
+agent routes with a single source. A host checks itself by replaying the
+scenarios.
 
 | Path | Content |
 | --- | --- |
@@ -143,13 +173,25 @@ to recover.
 | `cancelled` | Cancelled exactly these started works under a group rule or a whole-run stop, in any order. Includes a compose step cancelled by a whole-run stop and its cancelled body works. A work that runs out of its `timeoutMs` is a failure and is omitted. |
 | `answers` | Answered these requests itself, after `answerTimeoutMs`. |
 
-Fields that are absent are not checked. In `messages`, only the fields given
-are compared, and in `resources` and join `branches`, only the names given.
-Those values are patterns: an object matches when each key it gives matches,
-so `{ "error": { "code": "TIMEOUT" } }` matches whatever the error's message;
-a list matches a list of the same length whose elements match in order; any
-other value matches only itself. Parallel works may start in any order, so
-no scenario checks one.
+Omitted fields are unchecked. An explicit `"prompt": null` checks that the
+message carries no prompt. For example, in [steer-confirmed](runs/steer-confirmed.json)
+the watcher returns text and the route has no explicit message. The
+[default message](../spec/flow.md#messages) carries that text in
+`resources.text`. Delivery by `steer` preserves this distinction.
+
+Only the named resources and join branches are compared. An object matches
+when each key it gives matches, so `{ "error": { "code": "TIMEOUT" } }`
+matches any message for that error. A list matches a list of the same
+length whose elements match in order. Other values match only themselves.
+Parallel works may start in any order.
+
+## Declared run input
+
+The [venue fixture](venue-input.json) records accepted and rejected
+AgSDL 0.5.0 launches. Check that the final MCP call receives both the
+city supplied at launch and the reviewer's choice. The sample input
+`{"city":42}` must produce `INPUT_INVALID` at `/city` before any work starts. The
+[walkthrough](../docs/run-input.md) shows how to preview both cases.
 
 ## Project assembly
 
@@ -166,10 +208,6 @@ source bytes. Adding unrelated notes beside the manifest must leave the
 inventory unchanged. For the Git profile, record successive revisions of the
 reviewer's instructions, export the latest snapshot with its history, and
 verify that the recipient can check out the earlier instructions offline.
-
-The [venue input fixture](venue-input.json) records accepted and rejected
-AgSDL 0.5.0 launches, including resolved MCP arguments. See the
-[example walkthrough](../docs/run-input.md).
 
 ## Flow wait experiment
 
