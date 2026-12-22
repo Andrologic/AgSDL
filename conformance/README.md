@@ -4,16 +4,25 @@ Cases are documents with the diagnostics a validator must report. Run
 scenarios are scripted runs with what a host must do. They let another
 implementation check that it reads and runs the contract declared by each document.
 
-The static cases and run scenarios exercise AgSDL 0.4.0. AgSDL 0.5.0
-retains those execution rules and adds [declared run input](#declared-run-input),
-which has a separate launch fixture.
+The original cases and run scenarios exercise AgSDL 0.4.0. The
+[additional cases](0.5.0/expected.json) use the same modules and diagnostic
+rules. They cover [declared run input](#declared-run-input), closed MCP
+objects and selections on both editions of agent results. A selection that
+no admissible enum member can supply gives `MESSAGE_PATH`. One member must
+contain the whole path. For a fan-out, any element can supply `item`.
+
+Each [launch](0.5.0/launches.json) names a document in `0.5.0/cases/`.
+An absent `input` member means omission, distinct from JSON null. Compare
+the number of entry calls started and either their resolved arguments or
+the failure code and JSON pointer. The reference test stops at argument
+resolution. A host should count actual dispatches using a test executor.
 
 ## Implementation coverage
 
 The [Python validator](../tooling/README.md) and
 [Argentic Core](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-core/README.md)
 agree on validity and the sets of error and warning codes for all 147
-static cases in this tree, using the same two modules.
+original static cases, using the same two modules.
 
 With simulated executors, the [Argentic engine](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/src/engine/host/conformance/mod.rs#L1621-L1694)
 matched this tree's expectations for all 49 scenarios it replayed. Its

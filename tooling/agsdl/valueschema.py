@@ -4,12 +4,16 @@ from decimal import Decimal
 
 from .schemacheck import json_equal, json_type_matches, pointer
 
+# Only used internally while checking an item of a fan-out.
+EACH_ITEM = object()
 ARRAY_ONLY = ("items", "minItems", "maxItems")
 OBJECT_ONLY = ("properties", "required", "additionalProperties")
 
 
 def is_index(part):
     """Whether a path part is an array index: an integer, possibly written 0.0."""
+    if part is EACH_ITEM:
+        return True
     if isinstance(part, bool):
         return False
     return isinstance(part, int) or (isinstance(part, Decimal) and part == part.to_integral_value())
@@ -75,6 +79,19 @@ def validate(value, schema, path):
     return problems
 
 
+def _has_path(value, path):
+    for index, part in enumerate(path):
+        if part is EACH_ITEM:
+            return isinstance(value, list) and any(_has_path(item, path[index + 1:]) for item in value)
+        if isinstance(value, dict) and isinstance(part, str) and part in value:
+            value = value[part]
+        elif isinstance(value, list) and is_index(part) and 0 <= part < len(value):
+            value = value[int(part)]
+        else:
+            return False
+    return True
+
+
 def descend(schema, path):
     """Follow a selection path below a value schema.
 
@@ -85,6 +102,14 @@ def descend(schema, path):
     for index, part in enumerate(path):
         if node is None:
             return None, None
+        if "enum" in node:
+            # One admissible value must carry the entire remaining path.
+            constraints = {key: value for key, value in node.items() if key != "enum"}
+            if not any(_has_path(value, path[index:]) and not validate(value, constraints, [])
+                       for value in node["enum"]):
+                return False, "no allowed enum value contains the selected path"
+        if part is EACH_ITEM:
+            part = 0  # Only the item type and whether the array can be nonempty matter here.
         kind = node["type"]
         if kind == "object" and isinstance(part, str):
             declared = node.get("properties", {})

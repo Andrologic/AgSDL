@@ -19,7 +19,7 @@ from agsdl import jsoninput, load_modules, validate_bytes, validate_document  # 
 from agsdl.permissions import command_prefix, effect_for, effects_in_use, glob_matches  # noqa: E402
 from agsdl.graph import Graph, GraphBudget, GraphLimitError, analyse_joins  # noqa: E402
 from agsdl.mermaid import render  # noqa: E402
-from agsdl.run_input import RunInput  # noqa: E402
+from agsdl.run_input import InputError, MISSING, RunInput  # noqa: E402
 from agsdl.validator import load_module  # noqa: E402
 
 CONFORMANCE = os.path.join(REPOSITORY, "conformance")
@@ -34,17 +34,41 @@ def codes(report, severity):
 class ConformanceTest(unittest.TestCase):
     def test_cases_match_expectations(self):
         modules = load_modules(os.path.join(CONFORMANCE, "modules"))
-        with open(os.path.join(CONFORMANCE, "expected.json"), encoding="utf-8") as handle:
+        for directory in (CONFORMANCE, os.path.join(CONFORMANCE, "0.5.0")):
+            self.check_cases(directory, modules)
+
+    def check_cases(self, directory, modules):
+        with open(os.path.join(directory, "expected.json"), encoding="utf-8") as handle:
             expected = json.load(handle)
-        files = {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(CONFORMANCE, "cases", "*.json"))}
+        files = {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(directory, "cases", "*.json"))}
         self.assertEqual(files, set(expected), "every case needs an expectation, and the reverse")
         for name, expectation in expected.items():
             with self.subTest(case=name):
-                with open(os.path.join(CONFORMANCE, "cases", name + ".json"), "rb") as handle:
+                with open(os.path.join(directory, "cases", name + ".json"), "rb") as handle:
                     report = validate_bytes(handle.read(), modules)
                 self.assertEqual(codes(report, "error"), expectation["errors"])
                 self.assertEqual(codes(report, "warning"), expectation["warnings"])
                 self.assertEqual(report.valid, not expectation["errors"])
+
+
+    def test_launch_expectations(self):
+        directory = os.path.join(CONFORMANCE, "0.5.0")
+        with open(os.path.join(directory, "launches.json"), encoding="utf-8") as handle:
+            launches = json.load(handle)
+        for launch in launches:
+            with self.subTest(launch=launch):
+                with open(os.path.join(directory, "cases", launch["case"] + ".json"), "rb") as handle:
+                    flow = jsoninput.parse_bytes(handle.read())["flow"]
+                try:
+                    snapshot = RunInput.accept(flow, launch.get("input", MISSING))
+                    step = flow["steps"][flow["entry"]]
+                    arguments = snapshot.resolve_arguments(step.get("arguments", {}))
+                except InputError as error:
+                    self.assertEqual(launch["starts"], 0)
+                    self.assertEqual((error.code, error.path), (launch["code"], launch["path"]))
+                else:
+                    self.assertEqual(launch["starts"], 1)
+                    self.assertEqual(arguments, launch["arguments"])
 
 
 class ExamplesTest(unittest.TestCase):

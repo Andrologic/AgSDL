@@ -681,7 +681,7 @@ class Checker:
                 return "'item' exists only in the message of a fan-out"
             if list(edge.each) == ["instructions"]:
                 return None if len(path) == 1 else "'item' is an instruction, a string"
-            return self.selection_problem(graph, edge, list(edge.each) + [0] + list(path[1:]), infos, in_message=False)
+            return self.selection_problem(graph, edge, list(edge.each) + [valueschema.EACH_ITEM] + list(path[1:]), infos, in_message=False)
         if edge.kind == "error":
             return self.error_path_problem(path)
         node = graph.nodes[edge.src]
