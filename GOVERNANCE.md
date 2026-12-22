@@ -35,6 +35,12 @@ For a change of meaning, open an issue first. Allow time to examine effects
 on existing documents, harnesses and implementations. A maintainer other
 than the author reviews the change, migration cost and objections.
 
+If the author is the only eligible maintainer, leave the proposal open.
+Record the missing review and the questions to resolve. A new maintainer
+can take on that scope through the reviewed handover process above.
+Until a separate maintainer reviews the proposal, keep the current rule
+in force and leave the proposed change out of releases.
+
 Record the decision maker, date, outcome, reasons and unresolved objections
 in the issue or pull request. If the change is deferred, say what evidence
 would resolve it. A significant design choice also needs a
@@ -72,6 +78,10 @@ of implementations, revisions and editions. Supply the following evidence.
 1. Name the authors and identify the origin of each semantic checker.
    List imports, upstream revisions, translations, shared libraries,
    generated components and the inputs used to generate them.
+   Disclose shared authors, tools or models, prior access to either
+   implementation and any exposure to test results. Preserve revisions
+   before and after each round of feedback. Give the reviewer the exact
+   feedback and identify any rules supplied outside the specification.
 2. Show that each implementation derived its semantic checks from the
    specification independently. Sharing public schemas, fixtures and
    ordinary JSON libraries is compatible with independence. A port,
@@ -81,11 +91,17 @@ of implementations, revisions and editions. Supply the following evidence.
    needed to reproduce them. [Compare every static case](conformance/README.md#compare-validator-reports)
    without exclusions. Both validators must meet the case expectations.
    Explain any contract, join or diagnostic location differences separately.
-4. Name a reviewer who took no part in implementing either validator.
+   For additional comparisons, distinguish differences in validity from
+   additional diagnostics on rejected documents. Keep the inputs and
+   reduce disagreements to regression cases where the text settles them.
+4. Name a reviewer who took no part in implementing either validator
+   or directing its corrections. Disclose any shared authorship or tools
+   that could affect the review.
    The reviewer checks provenance, repeats the comparison and records
    the evidence, conflicts of interest, reasons and any dissent. Record
    an explicit outcome of qualified, rejected or deferred. Without this
-   separate review, the pair remains unqualified.
+   separate review, the pair remains unqualified. If no eligible reviewer
+   is available, keep the request open and record which review is missing.
 
 The release maintainer cites the decision for the reviewed scope only.
 Recheck changed implementations or corpus revisions before relying on them.
