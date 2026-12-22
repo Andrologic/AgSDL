@@ -1,9 +1,10 @@
-# Host comparison
+# Execution profiles
 
-[Four witnesses](witnesses.json) give small, reproducible observations for
-a host comparison. This is a reporting convention for tests. The documents
-keep their published contract markers. The witness file has no execution
-authority. Do not grant a harness additional permissions to pass a test.
+Run the [four checks](witnesses.json) on one host. Compare each observation
+with the expected result in the fixture. For the relay, keep the same host
+and swap the writer and reviewer harnesses. The documents keep their
+published contract markers. The witness file has no execution authority.
+Do not grant a harness additional permissions to pass a test.
 
 | Profile | Stimulus | Compare |
 | --- | --- | --- |
@@ -17,11 +18,10 @@ advance the route. Repeat the revision response three times in a separate
 run. The fourth writer visit must be refused. Record the observed permission
 ceiling and any attempted side effects separately from the requested preset.
 
-Use one result per profile and host version. Record **pass**, **fail**,
-**out of profile** or **untested**, the document digest, platform, engine,
-harness versions, adapter and whether responses were scripted or real.
+Record **pass**, **fail**, **out of profile** or **untested** for each
+profile. Include the document digest, platform, host and harness versions,
+adapter and whether responses were scripted or real.
 A partial check of message resolution alone leaves execution untested.
-Scripted observations do not qualify a live adapter. Report any shared
-code according to the [independence criteria](../../GOVERNANCE.md#independence-evidence).
+Scripted observations do not qualify a live adapter.
 Use the [full scenarios](../README.md#run-scenarios) for additional
 capabilities such as steer, quorum, recovery and stop.

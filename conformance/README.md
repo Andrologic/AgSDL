@@ -17,8 +17,8 @@ the number of entry calls started and either their resolved arguments or
 the failure code and JSON pointer. The reference test stops at argument
 resolution. A host should count actual dispatches using a test executor.
 
-The [host comparison profiles](profiles/README.md) group four witnesses
-for comparing implementations, including a two-way relay.
+The [execution profiles](profiles/README.md) describe four checks for a
+single host. The relay uses two harnesses that exchange roles on that host.
 
 ## Implementation coverage
 

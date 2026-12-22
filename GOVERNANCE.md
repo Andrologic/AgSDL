@@ -34,9 +34,10 @@ or derived, including translations through an intermediate language.
   independently from the specification. Sharing public schemas, fixtures
   and ordinary JSON libraries is compatible with that claim. Translating
   another validator's semantic checks is evidence of a shared implementation.
-- Compare the complete static corpus and [host witnesses](conformance/profiles/README.md)
-  on pinned revisions. Publish exclusions and untested capabilities. Passing
-  a subset establishes only the observations actually compared.
+- Compare validator reports on the complete static corpus at pinned
+  revisions. Report [execution profiles](conformance/profiles/README.md)
+  separately for the host under test. List exclusions and untested
+  capabilities.
 
 These criteria describe evidence to present for review. Qualification
 and release decisions remain with the maintainers.
