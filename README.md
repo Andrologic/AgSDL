@@ -68,7 +68,8 @@ lower-level engine can support calls. Check the host profile before running
 a valid document. See [conformance coverage](conformance/README.md#implementation-coverage)
 for the scope of the validator and engine tests.
 
-To list another implementation, open an issue.
+To list another implementation, open an issue. To request qualification of
+a validator pair, follow the [independence review](GOVERNANCE.md#independence-evidence).
 
 ## First run
 
@@ -179,6 +180,7 @@ levels a harness accepts.
 | Know what a harness supports | [Harness modules](harnesses/README.md) |
 | Validate or draw a document | [Tooling](tooling/README.md) |
 | Test another implementation | [Conformance cases and run scenarios](conformance/README.md) |
+| Find a module maintainer, review a release or appeal a decision | [Governance](GOVERNANCE.md) |
 | Know what is still open | [Open questions](spec/open-questions.md) and [roadmap](ROADMAP.md) |
 | Contribute | [Contributing](CONTRIBUTING.md) |
 

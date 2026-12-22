@@ -11,6 +11,8 @@ the schema, the validator and the tests.
   you revisit a past choice, the [decision](docs/decisions/README.md) behind
   it.
 - For anything beyond a fix, open an issue first to discuss the problem.
+  [Governance](GOVERNANCE.md) lists module and release responsibilities,
+  the decision process, independent reviews and appeals.
 
 ## Kinds of change
 
@@ -19,7 +21,7 @@ the schema, the validator and the tests.
 | Typo, wording, broken link | Open a pull request. |
 | Validator bug | Add a conformance case or a test that fails, then fix it. |
 | Harness module update | Change `harnesses/<name>/module.json`, cite your sources in `sources`, bump the module version and update its changelog. |
-| New harness module | Add `harnesses/<name>/` with `module.json` and `CHANGELOG.md`, and list it in [harnesses/README.md](harnesses/README.md). |
+| New harness module | Add `harnesses/<name>/` with `module.json` and `CHANGELOG.md`. List it in [harnesses/README.md](harnesses/README.md) and record its [maintainer](GOVERNANCE.md#responsibilities). |
 | Change of meaning | Discuss it in an issue, then update together the specification, the schema, the validator, the conformance cases and the examples. Record the reasons in a new decision when the change is significant. |
 
 A harness module describes what the harness does today, as documented or

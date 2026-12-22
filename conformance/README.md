@@ -27,6 +27,14 @@ The [Python validator](../tooling/README.md) and
 agree on validity and the sets of error and warning codes for all 147
 original static cases, using the same two modules.
 
+These implementations share a lineage. Macro's
+[port notice](https://github.com/Andrologic/Macro/blob/b040c0b76d96e302f895fc23df7b7834a5c892dc/src/vendor/agsdl/NOTICE.md#L50-L53)
+identifies the Python validator as the source for its browser checker.
+Macro then [ported that checker to Rust](https://github.com/Andrologic/Macro/commit/f1567018c8b633312bdf9934b25c56ed6a515298).
+Argentic [imported the Rust crates](https://github.com/Andrologic/argentic/commit/3cdf760b88f96dbbba009ce9c460c248333f71f7).
+Their agreement provides regression evidence. A release claim of
+independence needs a [separate review](../GOVERNANCE.md#independence-evidence).
+
 With simulated executors, the [Argentic engine](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/src/engine/host/conformance/mod.rs#L1621-L1694)
 matched this tree's expectations for all 49 scenarios it replayed. Its
 test driver skips [restart-resumes-run](runs/restart-resumes-run.json)

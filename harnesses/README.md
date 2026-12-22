@@ -66,6 +66,10 @@ The table is a summary. The module files are the reference.
 
 ## Updating a module
 
+The [responsibility table](../GOVERNANCE.md#responsibilities) names the
+maintainer for each module. Include the reviewer, verification date and
+versions examined in the pull request.
+
 1. Check the harness's code or documentation for the version you cover.
 2. Change `module.json`, with a source for each claim.
 3. Bump the module version: minor when documents valid before stay valid,
