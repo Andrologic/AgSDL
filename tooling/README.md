@@ -24,12 +24,10 @@ The optional flag returns status 1 for `HARNESS_UNVERIFIED`, preserving
 the language verdict and diagnostics in the JSON report. It checks module
 presence only. For the Argentic examples use the [host catalogue](../examples/argentic/README.md#validate-with-the-host-catalogue).
 
-For `harnessVersion`, the static check recognises `*` or space-separated
-comparisons using `<`, `<=`, `=`, `>=` and `>` followed by a full release
-triple such as `>=1.2.3 <2.0.0` (up to 18 digits per component). An
-unrecognised expression or no common release with the module range gives
-`HARNESS_VERSION`, a warning. A host separately evaluates its supported
-syntax against the installed version before starting work.
+For `harnessVersion`, the validator follows the
+[static range rules](../spec/harnesses.md#static-version-ranges).
+For example, `>=1.2.3 <2.0.0` and `>=2.0.0` have no common version and
+give the warning `HARNESS_VERSION`. The host checks the installed version.
 
 ## Validate
 

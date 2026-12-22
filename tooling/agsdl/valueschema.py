@@ -79,10 +79,11 @@ def validate(value, schema, path):
     return problems
 
 
-def _has_path(value, path):
+def has_path(value, path):
+    """Whether a literal carries a selection, including a fan-out element."""
     for index, part in enumerate(path):
         if part is EACH_ITEM:
-            return isinstance(value, list) and any(_has_path(item, path[index + 1:]) for item in value)
+            return isinstance(value, list) and any(has_path(item, path[index + 1:]) for item in value)
         if isinstance(value, dict) and isinstance(part, str) and part in value:
             value = value[part]
         elif isinstance(value, list) and is_index(part) and 0 <= part < len(value):
@@ -105,7 +106,7 @@ def descend(schema, path):
         if "enum" in node:
             # One admissible value must carry the entire remaining path.
             constraints = {key: value for key, value in node.items() if key != "enum"}
-            if not any(_has_path(value, path[index:]) and not validate(value, constraints, [])
+            if not any(has_path(value, path[index:]) and not validate(value, constraints, [])
                        for value in node["enum"]):
                 return False, "no allowed enum value contains the selected path"
         if part is EACH_ITEM:

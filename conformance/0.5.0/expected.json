@@ -140,5 +140,93 @@
     "warnings": [
       "HARNESS_VERSION"
     ]
+  },
+  "compose-step-key": {
+    "errors": [
+      "COMPOSITION"
+    ],
+    "warnings": []
+  },
+  "agent-empty-map": {
+    "errors": [
+      "ROUTES"
+    ],
+    "warnings": []
+  },
+  "unused-flow-error": {
+    "errors": [
+      "MESSAGE_PATH"
+    ],
+    "warnings": []
+  },
+  "approval-entry-field": {
+    "errors": [
+      "MESSAGE_PATH"
+    ],
+    "warnings": []
+  },
+  "approval-resource-text": {
+    "errors": [
+      "MESSAGE_PATH"
+    ],
+    "warnings": []
+  },
+  "version-tab": {
+    "errors": [],
+    "warnings": [
+      "HARNESS_VERSION"
+    ]
+  },
+  "version-carry": {
+    "errors": [],
+    "warnings": [
+      "HARNESS_VERSION"
+    ]
+  },
+  "version-carry-inclusive": {
+    "errors": [],
+    "warnings": []
+  },
+  "settings-undeclared-empty": {
+    "errors": [
+      "HARNESS_SETTINGS"
+    ],
+    "warnings": []
+  },
+  "shell-prefix-nonword": {
+    "errors": [
+      "HARNESS_UNSUPPORTED"
+    ],
+    "warnings": []
+  },
+  "quorum-unoffered-choice": {
+    "errors": [],
+    "warnings": []
+  },
+  "fanout-return": {
+    "errors": [],
+    "warnings": []
+  },
+  "approval-input-path": {
+    "errors": [
+      "MESSAGE_PATH"
+    ],
+    "warnings": []
+  },
+  "approval-literal-path": {
+    "errors": [
+      "MESSAGE_PATH"
+    ],
+    "warnings": []
+  },
+  "unused-error-approval": {
+    "errors": [],
+    "warnings": []
+  },
+  "unused-error-call": {
+    "errors": [
+      "MESSAGE_PATH"
+    ],
+    "warnings": []
   }
 }

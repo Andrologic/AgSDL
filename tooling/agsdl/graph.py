@@ -96,7 +96,9 @@ def step_routes(decl, pointer):
     """Yield (kind, key, route, pointer) for the normal and error routes of a step."""
     if "next" in decl:
         nxt = decl["next"]
-        if isinstance(nxt, dict) and "step" not in nxt and "output" not in nxt:
+        # A compose step always maps output names to routes. Even a bad
+        # output name such as "step" cannot turn that map into a target.
+        if decl["type"] == "compose" or (isinstance(nxt, dict) and "step" not in nxt and "output" not in nxt):
             for key, route in nxt.items():
                 yield "normal", key, route, pointer + ["next", key]
         else:
@@ -120,13 +122,14 @@ class Graph:
         self.composes = {}
         self.edges = []
         self.root = None
+        self.handler_inputs = {}
         self._successors = None
         self._predecessors = None
 
     # Construction -------------------------------------------------------
 
     @classmethod
-    def for_flow(cls, document, in_branch=None, covered=None, budget=None):
+    def for_flow(cls, document, in_branch=None, covered=None, budget=None, handlers=None):
         """The flow expanded across compositions. `covered` names the top-level
         steps that use the flow's onError (see flow_error_covered)."""
         graph = cls(document, in_branch, covered, budget)
@@ -135,6 +138,13 @@ class Graph:
         graph._add_scope(scope, ())
         graph._connect()
         graph.root = graph.resolve(scope, flow["entry"])
+        # An unused handler can be a step's only declared input. Keep
+        # these inputs separate from paths used to deduce join origins.
+        for name, edge in (handlers or {}).items():
+            addr = graph.resolve(scope, name)
+            if addr is not None:
+                edge.dst = addr
+                graph.handler_inputs[addr] = edge
         return graph
 
     @staticmethod
@@ -497,7 +507,10 @@ def join_origin(graph, join, idom, succ):
             if any(e.each is not None and (e.dst in dominators or e.dst == join) for e in edges):
                 return True
             if not fanout_only and len(edges) >= 2:
-                reaching = {e.dst for e in edges if e.dst == join or join in graph.reachable(e.dst, blocked={step})}
+                # Returning to the fork starts another activation. It cannot
+                # supply a second independent path to this join.
+                reaching = {e.dst for e in edges if e.dst != step and
+                            (e.dst == join or join in graph.reachable(e.dst, blocked={step}))}
                 if len(reaching) >= 2:
                     return True
         return False

@@ -7,9 +7,11 @@ implementation check that it reads and runs the contract declared by each docume
 The original cases and run scenarios exercise AgSDL 0.4.0. The
 [additional cases](0.5.0/expected.json) use the same modules and diagnostic
 rules. They cover [declared run input](#declared-run-input), closed MCP
-objects and selections on both editions of agent results. A selection that
-no admissible enum member can supply gives `MESSAGE_PATH`. One member must
-contain the whole path. For a fan-out, any element can supply `item`.
+objects, [version ranges](../spec/harnesses.md#static-version-ranges),
+routes, approval messages and selections on both editions of agent results.
+A selection that no admissible enum member can supply gives `MESSAGE_PATH`.
+One member must contain the whole path. For a fan-out, any element can
+supply `item`.
 
 Each [launch](0.5.0/launches.json) names a document in `0.5.0/cases/`.
 An absent `input` member means omission, distinct from JSON null. Compare

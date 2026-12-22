@@ -43,10 +43,12 @@ A report is a JSON object:
 - `valid` is `false` when at least one diagnostic has severity `error`.
 - `path` is a JSON Pointer into the document. Diagnostics about a body step of
   an expanded composition also give `step`, the list of step names leading to
-  it.
+  it. Give one path per affected use. For a route on a compose step,
+  identify the step that declares the route.
 - `joins` reports the deduced origin and branches of every join in the flow.
-  Steps inside compositions are addressed by their step path joined with `/`,
-  for example `review/vote`; names cannot contain `/`.
+  The join key and `origin` use step paths joined with `/`, for example
+  `review/vote` and `review/spread`. The entries of `branches` are local
+  names such as `r1` and `r2`, as in the join output.
 - `message` is for people. Programs rely on `code`.
 
 ## Diagnostic codes
@@ -60,7 +62,7 @@ A report is a JSON object:
 | `SHAPE` | The document does not match the schema or the contract marker. |
 | `REFERENCE` | A name refers to nothing: agent, step, content, skill, MCP server, composition, parameter, output, choice. |
 | `DUPLICATE` | A target appears twice in one route. |
-| `ROUTES` | A route does not fit its step: wrong outcome keys, an approval without choices, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, an entry that is a join. |
+| `ROUTES` | A route does not fit its step: wrong outcome keys, an empty choice map on an agent or approval, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, an entry that is a join. |
 | `UNREACHABLE` | A step cannot be reached from the entry, or from the flow's `onError`. |
 | `MESSAGE_PATH` | A path cannot be read from its declared source, a run input selector or initial call operand violates the [run input rules](flow.md#declared-run-input), a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a route fans out over instructions while another of its targets uses them as one prompt. |
 | `PROMPT` | An agent step receives a prompt on some routes but not on others, and has no default prompt. |
@@ -79,7 +81,7 @@ A report is a JSON object:
 | Code | Condition |
 | --- | --- |
 | `HARNESS_APPROXIMATE` | The harness supports a property approximately. The module's note is given. |
-| `HARNESS_VERSION` | Support depends on the harness version. |
+| `HARNESS_VERSION` | Support depends on the harness version, or the [static range check](harnesses.md#static-version-ranges) finds no common version or cannot interpret a range. |
 | `HARNESS_UNVERIFIED` | No module is known for the agent's harness. |
 | `FANOUT_VISITS` | A step in the paths of a fan-out has a `maxVisits` below the fan-out's `max`, or has one while the fan-out has no `max`: each element is a visit. |
 | `SHARED_INSTANCE_PARALLEL` | Two steps that can run at the same time share an instance, or one step can run in several paths of a fan-out, and no step involved declares `delivery`; or a step after a join with `remaining: "finish"` shares an instance with one of its branches and does not declare `delivery: "queue"`. |

@@ -21,6 +21,7 @@ from agsdl.graph import Graph, GraphBudget, GraphLimitError, analyse_joins  # no
 from agsdl.mermaid import render  # noqa: E402
 from agsdl.run_input import InputError, MISSING, RunInput  # noqa: E402
 from agsdl.validator import load_module  # noqa: E402
+from agsdl.versions import version_warning  # noqa: E402
 
 CONFORMANCE = os.path.join(REPOSITORY, "conformance")
 EXAMPLES = os.path.join(REPOSITORY, "examples")
@@ -238,6 +239,98 @@ class PermissionsTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_range_limits_apply_to_both_sides(self):
+        largest = "999999999999999999"
+        for expression, compatible in (
+            (f">{largest}.{largest}.{largest}", False),
+            (f">0.{largest}.{largest} <1.0.0", False),
+            (f">0.{largest}.{largest} <=1.0.0", True),
+            (f"={largest}.{largest}.{largest}", True),
+            ("  >=1.0.0   <2.0.0 ", True),
+            (">=1.0.0\n<2.0.0", False),
+            ("=01.2.3", False),
+        ):
+            for left, right in ((expression, "*"), ("*", expression)):
+                self.assertEqual(version_warning(left, right) is None, compatible, (left, right))
+
+    def test_composition_routes_are_output_maps_even_with_reserved_keys(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "compose-step-key.json")) as handle:
+            doc = json.load(handle)
+        step = doc["flow"]["steps"]["x"]
+        for contract in ("agsdl-0.4.0", "agsdl-0.5.0"):
+            doc["contract"] = contract
+            for name in ("step", "output", "message"):
+                step["next"] = {name: []}
+                self.assertEqual(codes(validate_document(doc, {}), "error"), ["COMPOSITION"])
+            step["next"] = {"ok": []}
+            self.assertTrue(validate_document(doc, {}).valid)
+
+    def test_approval_preserves_possible_resource_types(self):
+        with open(os.path.join(CONFORMANCE, "cases", "approval-message.json")) as handle:
+            doc = json.load(handle)
+        steps = doc["flow"]["steps"]
+        steps["approve"]["next"]["publish"] = "confirm"
+        steps["confirm"] = {"type": "approval", "next": {"ok": "publish"}}
+        operand = steps["publish"]["arguments"]["notes"]
+        for name in ("text", "notes"):
+            operand["path"] = ["message", "resources", name, "field"]
+            self.assertEqual(codes(validate_document(doc, {}), "error"), ["MESSAGE_PATH"])
+        # A second producer really can supply that field.
+        steps["prepare"]["next"] = {"first": "approve", "second": {
+            "step": "confirm", "message": {"resources": {"notes": {"value": {"field": 1}}}}}}
+        self.assertTrue(validate_document(doc, {}).valid)
+
+    def test_approval_resources_retain_the_selected_value(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "approval-literal-path.json")) as handle:
+            doc = json.load(handle)
+        doc["content"] = {"note": {"value": {"field": 1}}}
+        doc["flow"]["input"] = {"type": "array", "items": {"type": "string"}}
+        steps = doc["flow"]["steps"]
+        resources = steps["write"]["next"]["message"]["resources"]
+        operand = steps["q"]["arguments"]["n"]
+        for use in ({"ref": "note"}, {"from": ["text"]}, {"input": [0]}):
+            resources["note"] = use
+            operand["path"] = ["message", "resources", "note", "wrong"]
+            self.assertEqual(codes(validate_document(doc, {}), "error"), ["MESSAGE_PATH"])
+            operand["path"].pop()
+            self.assertTrue(validate_document(doc, {}).valid)
+        operand["path"] = ["message", "prompt", "wrong"]
+        self.assertEqual(codes(validate_document(doc, {}), "error"), ["MESSAGE_PATH"])
+
+    def test_uncovered_error_handler_does_not_change_a_reachable_call(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "unused-error-call.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["steps"]["write"]["next"] = "q"
+        self.assertTrue(validate_document(doc, {}).valid)
+
+    def test_body_diagnostics_name_each_use_and_leave_outer_routes_local(self):
+        with open(os.path.join(CONFORMANCE, "cases", "compose-open-fork.json")) as handle:
+            doc = json.load(handle)
+        steps = doc["flow"]["steps"]
+        steps["again"] = steps["c"]
+        report = validate_document(doc, {})
+        self.assertEqual([d.get("step") for d in report.diagnostics if d["code"] == "COMPOSITION"],
+                         [["again", "fork"], ["c", "fork"]])
+        with open(os.path.join(CONFORMANCE, "cases", "compose-output-fanout.json")) as handle:
+            report = validate_document(json.load(handle), {})
+        self.assertEqual([d.get("step") for d in report.diagnostics if d["code"] == "MESSAGE_PATH"], [None])
+
+    def test_fanout_self_loop_is_not_a_second_branch(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "fanout-return.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["steps"]["work"]["onError"] = ["work", "gather"]
+        report = validate_document(doc, {})
+        self.assertIn("JOIN", codes(report, "error"))
+        self.assertEqual(report.joins["gather"], {"origin": "plan", "branches": ["work"]})
+
+    def test_invalid_entry_does_not_hide_composition_joins(self):
+        with open(os.path.join(CONFORMANCE, "cases", "nested-compositions.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["entry"] = "unknown"
+        report = validate_document(doc, {})
+        self.assertIn("REFERENCE", codes(report, "error"))
+        self.assertIn("review/check/vote", report.joins)
+
     def test_require_verified_is_an_exit_policy(self):
         path = os.path.join(EXAMPLES, "argentic", "fact-check.json")
         command = [sys.executable, "-m", "agsdl", "--json", path]

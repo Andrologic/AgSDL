@@ -200,8 +200,9 @@ target starts once per element, at once, in list order: a **fan-out**.
 
 ### Choices
 
-A step that routes by choice has a `next` map. Its keys are the step's
-**choices**:
+A step that routes by choice has a `next` map. An agent or approval MUST
+offer at least one choice in that map (`ROUTES`). To end an agent's path,
+omit `next` or use `[]`. The keys of the map are the step's **choices**.
 
 ```json
 "next": { "revise": "write", "ready": ["publish", "notify"], "blocked": [] }
@@ -223,7 +224,9 @@ the host adds to a message on its way is information kept apart from the
 resources, under fields of its own: `item`, the element of a
 [fan-out](#fan-out), and `comments`, the comments of
 [approvals](#approval). Each is absent when the host has added nothing. A
-resource name never meets a name the host adds.
+resource name never meets a name the host adds. These four fields are the
+only possible fields of a message, including the host's entry message.
+The host can supply resources whose names and values are undeclared.
 
 ```json
 "message": {
@@ -525,8 +528,13 @@ common naming.
 decided on, with its `item` and `comments` when it has them. The steps after
 it read what was approved there, for example
 `{ "path": ["message", "resources", "notes"] }` in a call that publishes the
-notes. Validators check a resource name against the messages that can reach
-the approval, as far as declarations allow.
+notes. Validators check the full resource path against the messages that
+can reach the approval, including messages forwarded by earlier approvals.
+One possible source suffices. For example, the default `resources.text`
+of an agent is a string and cannot have a child field. A result keeps
+its declared type and schema. A literal supplies only the paths it contains.
+The entry resource `input` and selections from it follow the run input
+schema. An undeclared value leaves its subpaths open.
 
 The approval passes on the message it received. When the person wrote a
 comment, it adds an entry to the message's `comments`, a list in the order
@@ -578,8 +586,9 @@ its output routes and its `onError`.
   runs them separately: a join after them closes the fan-out, and its origin
   is the step that fans out, unless the join closes a fork inside one path.
 - A **branch** starts at a target of the origin and contains the steps that lie
-  on a path from that target to the join. A route from the origin straight to
-  the join is a branch without steps.
+  on a path from that target to the join without revisiting the origin.
+  Returning to the origin starts a new activation. A route from the origin
+  straight to the join is a branch without steps.
 - A branch is named after its first step. A direct route is named after the
   origin.
 - A branch that the origin starts with [`each`](#fan-out) is a **fan-out
@@ -653,7 +662,8 @@ accepted result.
 ```
 
 - A branch result is **accepted** when its output has a `choice` listed in
-  `accept`.
+  `accept`. This list filters results. Its entries need not be choices
+  offered by a step. If no result can match, the outcome is `missed`.
 - `reached`: `count` accepted results arrived.
 - `missed`: reaching `count` is no longer possible. This is a normal outcome,
   not a failure. When the paths a route starts cannot reach `count`, as when
@@ -804,7 +814,7 @@ A composition is a reusable flow fragment.
 | --- | --- |
 | `composition` | The composition to run. |
 | `agents` | Exactly one agent per parameter: an agent definition name or, inside a composition, `{ "parameter": "name" }` to pass one of its own parameters on. |
-| `next` | A map with exactly the composition's outputs. |
+| `next` | Always a map with exactly the composition's outputs. An extra key such as `step` is an unknown output (`COMPOSITION`). |
 | `onError` | A route followed when the body fails. |
 
 - A body step names an agent directly, or `{ "parameter": "name" }`.
@@ -991,6 +1001,11 @@ failure; it is information, never an instruction.
   ends and the run will fail ([rules 2 and 5](#execution-model)).
 - The host reports every failure, with its step and code, whether a route
   handles it or not.
+- Validators check the flow's `onError` against the error input even when
+  it covers no steps. For example, an error cannot supply `instructions`.
+  In that case a target reachable only through this handler still reads
+  the error input. A target already reachable from the entry gains no
+  additional input.
 - The flow's `onError` is a shorthand: it acts as the `onError` of every
   top-level step without one that is reachable from `entry` through normal or
   error routes, without following the flow's `onError`. A run behaves the same
