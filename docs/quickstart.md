@@ -1,6 +1,11 @@
 # Quickstart
 
-This guide writes a small AgSDL document, validates it, and reads the
+Start with [change-review](../examples/argentic/README.md#run-the-human-review)
+for a runnable human approval flow without a model provider. See the
+[host catalogue](../examples/argentic/README.md#validate-with-the-host-catalogue)
+before trying the agent examples.
+
+The rest of this guide writes a small AgSDL document, validates it, and reads the
 diagnostics. You need Python 3.9 or newer. Run the commands from `tooling/`.
 
 ## 1. One agent

@@ -9,6 +9,28 @@ Run the commands from this directory, or add it to `PYTHONPATH`.
 Use `python3 -m agsdl.input_prototype` to preview the MCP arguments for the
 [declared run input example](../docs/run-input.md).
 
+## Install and check in CI
+
+From the repository root, install in a virtual environment. The wheel
+includes the schemas and the four bundled modules. No network access is
+needed at validation time.
+
+```sh
+python3 -m pip install .
+agsdl --json --require-verified-harnesses examples/write-and-review.json
+```
+
+The optional flag returns status 1 for `HARNESS_UNVERIFIED`, preserving
+the language verdict and diagnostics in the JSON report. It checks module
+presence only. For the Argentic examples use the [host catalogue](../examples/argentic/README.md#validate-with-the-host-catalogue).
+
+For `harnessVersion`, the static check recognises `*` or space-separated
+comparisons using `<`, `<=`, `=`, `>=` and `>` followed by a full release
+triple such as `>=1.2.3 <2.0.0` (up to 18 digits per component). An
+unrecognised expression or no common release with the module range gives
+`HARNESS_VERSION`, a warning. A host separately evaluates its supported
+syntax against the installed version before starting work.
+
 ## Validate
 
 ```sh
@@ -25,7 +47,8 @@ python3 -m agsdl ../examples/write-and-review.json
 | `--modules DIR` | Use the harness modules in `DIR` instead of [`../harnesses`](../harnesses/README.md). |
 
 Exit status: `0` when every document is valid, `1` when one is invalid, `2`
-when a file or a module cannot be read.
+when a file or a module cannot be read. The optional CI flag above can
+also return 1 for a valid document.
 
 The checks and diagnostic codes are listed in
 [Validation](../spec/validation.md). Join reports give the origin and branches

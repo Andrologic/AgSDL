@@ -1,8 +1,8 @@
 # Validation
 
 A validator checks a document without running it. A valid document is
-well-formed and consistent, and its harnesses declare support for what it
-asks. Validity does not prove that the harnesses are installed, that models
+well-formed and consistent, and known modules are checked against what the document asks.
+A missing module gives `HARNESS_UNVERIFIED` and leaves coverage unknown. Validity does not prove that the harnesses are installed, that models
 exist, that the host grants the permissions, or that the flow terminates.
 
 ## Order of checks

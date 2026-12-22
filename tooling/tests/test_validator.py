@@ -216,6 +216,18 @@ class PermissionsTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_require_verified_is_an_exit_policy(self):
+        path = os.path.join(EXAMPLES, "argentic", "fact-check.json")
+        command = [sys.executable, "-m", "agsdl", "--json", path]
+        normal = subprocess.run(command, cwd=TOOLING, capture_output=True, check=True)
+        strict = subprocess.run(command + ["--require-verified-harnesses"], cwd=TOOLING, capture_output=True)
+        self.assertEqual(strict.returncode, 1)
+        self.assertEqual(normal.stdout, strict.stdout)
+        report = json.loads(strict.stdout)
+        self.assertTrue(report["valid"])
+        self.assertIn("HARNESS_UNVERIFIED", {d["code"] for d in report["diagnostics"]})
+
+
     def test_reference_reader_rejects_unsupported_edition(self):
         # Other readers may still support this published edition.
         document = {"contract": "agsdl-0.3.0", "id": "legacy", "agents": {}}

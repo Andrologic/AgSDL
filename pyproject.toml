@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agsdl"
+version = "0.6.0.dev0"
+description = "Reference validator for AgSDL documents and projects"
+readme = "tooling/README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+
+[project.scripts]
+agsdl = "agsdl.__main__:main"
+
+[tool.setuptools]
+packages = ["agsdl", "agsdl.schema", "agsdl.harnesses"]
+package-dir = {agsdl = "tooling/agsdl", "agsdl.schema" = "schema", "agsdl.harnesses" = "harnesses"}
+
+[tool.setuptools.package-data]
+"agsdl.schema" = ["*.json"]
+"agsdl.harnesses" = ["*/module.json"]

@@ -70,6 +70,12 @@ for the scope of the validator and engine tests.
 
 To list another implementation, open an issue.
 
+## First run
+
+Start with [change-review](examples/argentic/README.md#run-the-human-review).
+It needs two human choices at most and no model. The documents below teach
+the language. A standalone host can refuse their harnesses or step types.
+
 ## A first document
 
 A developer on Codex writes a change; a reviewer on Claude Code sends it back

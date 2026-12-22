@@ -114,5 +114,31 @@
   "result-050-some": {
     "errors": [],
     "warnings": []
+  },
+  "version-unknown": {
+    "errors": [],
+    "warnings": [
+      "HARNESS_VERSION"
+    ]
+  },
+  "version-disjoint": {
+    "errors": [],
+    "warnings": [
+      "HARNESS_VERSION"
+    ]
+  },
+  "version-overlap": {
+    "errors": [],
+    "warnings": []
+  },
+  "version-boundary": {
+    "errors": [],
+    "warnings": []
+  },
+  "version-empty": {
+    "errors": [],
+    "warnings": [
+      "HARNESS_VERSION"
+    ]
   }
 }

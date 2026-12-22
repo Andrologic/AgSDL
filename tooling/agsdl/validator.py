@@ -7,6 +7,7 @@ import stat
 from collections import deque
 
 from . import jsoninput, valueschema
+from .versions import version_warning
 from .graph import (Graph, GraphBudget, GraphLimitError, analyse_joins, open_body_forks,
                     route_items, route_targets, step_routes)
 from .input_schema import PROTOTYPE_CONTRACT as RUN_INPUT_PROTOTYPE, check_input_reads
@@ -16,7 +17,7 @@ from .schemacheck import SchemaChecker, pointer
 CONTRACT = "agsdl-0.5.0"
 LEGACY_CONTRACT = "agsdl-0.4.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPOSITORY = os.path.dirname(os.path.dirname(HERE))
+REPOSITORY = HERE if os.path.isdir(os.path.join(HERE, "schema")) else os.path.dirname(os.path.dirname(HERE))
 SCHEMA_DIR = os.path.join(REPOSITORY, "schema")
 MODULES_DIR = os.path.join(REPOSITORY, "harnesses")
 
@@ -1139,6 +1140,10 @@ class Checker:
                 self.report.warning("HARNESS_UNVERIFIED", parts + ["harness"], f"no module for harness '{agent['harness']}': the agent is not verified")
                 continue
             harness = module["name"]
+            if "harnessVersion" in agent:
+                warning = version_warning(agent["harnessVersion"], module["harnessVersions"])
+                if warning:
+                    self.report.warning("HARNESS_VERSION", parts + ["harnessVersion"], warning)
             usage = self.uses[name]
             used = []
             if agent.get("resources"):

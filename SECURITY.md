@@ -1,8 +1,10 @@
 # Security
 
-AgSDL makes promises about safety: a validator that accepts a document says
-that every `deny` and `ask` in it is enforced by the agent's harness. A wrong
-answer there gives an agent more rights than its document shows.
+A validator checks declared permissions against the modules it knows.
+An unsupported `deny` or `ask` is an error. When a module is missing,
+`HARNESS_UNVERIFIED` leaves the agent's enforcement unverified even if the
+document is valid. The host must check the actual harness, its configuration
+and the effective workspace and tool permissions before granting access.
 
 ## What to report privately
 

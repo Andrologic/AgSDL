@@ -10,6 +10,21 @@ All three use the same [entry message](host/message.json) and
 | [draft-and-approve.json](draft-and-approve.json) | Ask a writer to revise the first draft. | Argentic |
 | [fact-check.json](fact-check.json) | Compare a second agent's verdict with the original change. | Argentic |
 
+## Validate with the host catalogue
+
+From the repository root, set `ARGENTIC` to an Argentic checkout containing
+the runtime and its matching modules. For example, with sibling checkouts,
+
+```sh
+ARGENTIC=../argentic
+PYTHONPATH=tooling python3 -m agsdl --require-verified-harnesses \
+  --modules "$ARGENTIC/crates/argentic-core/assets/harnesses" examples/argentic/*.json
+```
+
+AgSDL's own catalogue omits the Argentic module. With that catalogue the
+agent examples produce `HARNESS_UNVERIFIED`. The two agent flows also need
+a configured provider. The human review needs neither a module nor a model.
+
 ## Run the human review
 
 Install [`argentic-host`](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#build-and-open)

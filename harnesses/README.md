@@ -6,6 +6,11 @@ and how it enforces permissions. The format is defined in
 [module schema](../schema/harness-module.schema.json). Modules are data: the
 validator reads them and never runs anything.
 
+Check each module's `harnessVersions`, permission mechanisms and property
+notes against the installation. A missing module gives `HARNESS_UNVERIFIED`.
+A known inability to enforce a requested `deny` or `ask` is an error. A
+module makes no observations about the host's sandbox or current grants.
+
 ## Modules
 
 | Harness | Module version | Harness versions covered |
