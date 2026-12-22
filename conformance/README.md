@@ -40,6 +40,45 @@ handles the old contract case separately, and its replay adjusts three
 steer expectations. When testing this tree, compare the reports and
 deliveries directly with the files here.
 
+## Compare validator reports
+
+Pin the AgSDL revision and both validator revisions. Use the same checkout
+for both runs. Read the original bytes of every file in `conformance/cases/`
+and `conformance/0.5.0/cases/`, including malformed inputs. Supply only the
+two modules under `conformance/modules/`. Disable host extensions.
+
+Collect a JSON object from each validator. Each key is the repository-relative
+path with forward slashes, such as `conformance/cases/parallel-join.json`.
+Each value is the corresponding [report](../spec/validation.md#report).
+Keep the original reports for review. An adapter may package the reports
+without changing their contents.
+
+From the repository root, produce the Python reports and compare them
+with a second set saved at `$OTHER_REPORTS`. The reference command exits
+with status 1 because the corpus includes invalid documents.
+
+```sh
+reports=$(mktemp -d)
+PYTHONPATH=tooling python3 -m agsdl --json --modules conformance/modules \
+  conformance/cases/*.json conformance/0.5.0/cases/*.json > "$reports/python.json" \
+  || test "$?" -eq 1
+python3 scripts/compare-validators.py "$reports/python.json" "$OTHER_REPORTS"
+```
+
+The [comparison command](../scripts/compare-validators.py) checks each
+validator separately against both expectation files. A shared error fails
+both sides. It also compares the reported contracts and joins, separately
+from the [case criteria](#cases). For codes present on both sides, it lists
+different sets of JSON pointers without failing the comparison. Wording and
+diagnostic order do not affect the result.
+
+Exit status 0 means both checks passed. Status 1 reports a failed expectation
+or a contract or join difference. Status 2 indicates unusable input, including
+missing, unexpected or duplicate case keys. The command cannot establish
+which code produced the reports. Follow the
+[independence review](../GOVERNANCE.md#independence-evidence) before counting
+implementations toward a release.
+
 ## Cases
 
 | Path | Content |
