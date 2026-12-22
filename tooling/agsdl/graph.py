@@ -590,7 +590,7 @@ def analyse_joins(graph):
                     problems.append(("JOIN", graph.nodes[step].pointer, step, f"step '{step[-1]}' belongs to two branches of join '{addr[-1]}'"))
         # Single entry.
         for start, members in branches.items():
-            for member in members:
+            for member in sorted(members):
                 graph.budget.spend(len(pred[member]) + 1)
                 for edge in pred[member]:
                     if edge.src in members:
@@ -606,7 +606,7 @@ def analyse_joins(graph):
             problems.append(("JOIN", edge.pointer, edge.src, f"join '{addr[-1]}' receives a route from '{edge.src[-1]}', which is not one of its branches"))
         # Closed forks.
         for start, members in branches.items():
-            for member in members:
+            for member in sorted(members):
                 for (kind, key), dsts in route_groups(graph, member, succ).items():
                     inside = [d for d in dsts if d in members or d == addr]
                     if inside and len(inside) < len(dsts):

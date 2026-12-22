@@ -315,6 +315,14 @@ class ReportTest(unittest.TestCase):
             report = validate_document(json.load(handle), {})
         self.assertEqual([d.get("step") for d in report.diagnostics if d["code"] == "MESSAGE_PATH"], [None])
 
+    def test_fanout_item_diagnostic_has_a_reproducible_label(self):
+        with open(os.path.join(CONFORMANCE, "cases", "fanout-item-path.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["steps"]["plan"]["next"]["fix"]["each"] = ["results"]
+        report = validate_document(doc, {})
+        problem = next(d for d in report.diagnostics if d["path"].endswith("/resources/file/from"))
+        self.assertIn("<fan-out item>", problem["message"])
+
     def test_fanout_self_loop_is_not_a_second_branch(self):
         with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "fanout-return.json")) as handle:
             doc = json.load(handle)

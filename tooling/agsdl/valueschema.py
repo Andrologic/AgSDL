@@ -4,8 +4,15 @@ from decimal import Decimal
 
 from .schemacheck import json_equal, json_type_matches, pointer
 
-# Only used internally while checking an item of a fan-out.
-EACH_ITEM = object()
+
+class _EachItem:
+    """A selection of any element, with a stable label in diagnostics."""
+
+    def __repr__(self):
+        return "<fan-out item>"
+
+
+EACH_ITEM = _EachItem()
 ARRAY_ONLY = ("items", "minItems", "maxItems")
 OBJECT_ONLY = ("properties", "required", "additionalProperties")
 
