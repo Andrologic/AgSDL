@@ -50,6 +50,28 @@ class ConformanceTest(unittest.TestCase):
                 self.assertEqual(codes(report, "warning"), expectation["warnings"])
                 self.assertEqual(report.valid, not expectation["errors"])
 
+    def test_comparison_documents(self):
+        directory = os.path.join(CONFORMANCE, "profiles")
+
+        def read(name):
+            with open(os.path.join(directory, name), encoding="utf-8") as handle:
+                return json.load(handle)
+
+        profiles = read("witnesses.json")
+        modules = load_modules(HARNESSES)
+        first, second = [read(name) for name in profiles["relay"]["documents"]]
+        for document in (first, second, read(profiles["approval"]["document"]), read(profiles["reject"]["document"])):
+            report = validate_document(document, modules)
+            self.assertTrue(report.valid, report.diagnostics)
+        for role, expected in (("writer", ("codex", "argentic")), ("reviewer", ("argentic", "codex"))):
+            self.assertEqual((first["agents"][role].pop("harness"), second["agents"][role].pop("harness")), expected)
+        self.assertEqual(first, second)
+        self.assertEqual(read(profiles["branchFailure"]["scenario"])["expect"]["failures"][-1]["code"], "BRANCH_FAILED")
+        rejection = profiles["reject"]
+        with self.assertRaises(InputError) as caught:
+            RunInput.accept(read(rejection["document"])["flow"], rejection["input"])
+        self.assertEqual(caught.exception.path, rejection["expect"]["path"])
+        self.assertEqual(caught.exception.code, rejection["expect"]["code"])
 
     def test_launch_expectations(self):
         directory = os.path.join(CONFORMANCE, "0.5.0")
