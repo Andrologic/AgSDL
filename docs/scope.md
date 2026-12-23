@@ -20,7 +20,7 @@ connect them.
 - reference tooling that reads, validates and draws documents;
 - the decisions that explain the design, and the project's governance.
 
-The tree contains the 0.6.0 specification. The tools also read AgSDL
+The tree contains the 0.7.0 specification. The tools also read AgSDL
 0.4.0 and 0.5.0. Their schemas and test cases remain available here.
 Earlier specifications remain available from their Git tags.
 

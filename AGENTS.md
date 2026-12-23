@@ -2,9 +2,9 @@
 
 Distribution v0.6.0 ships the AgSDL 0.5.0 language edition with contract
 marker `agsdl-0.5.0`, project format 2 and archive format 2.
-Distribution candidate 0.7.0rc1 targets the accepted AgSDL 0.6.0 contract
-`agsdl-0.6.0` with the same project and archive formats. Decision 0025
-was accepted on 2026-12-23. The candidate is unpublished.
+Distribution 0.7.0 targets the accepted AgSDL 0.7.0 contract
+`agsdl-0.7.0` with the same project and archive formats. Decision 0025
+was accepted on 2026-12-23. The 0.6.0 language marker was never released.
 Keep 0.4.0 and 0.5.0 readable.
 Earlier editions remain in their tags.
 Do not describe AgSDL as stable.

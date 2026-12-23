@@ -1,5 +1,5 @@
 {
-  "contract": "agsdl-0.6.0",
+  "contract": "agsdl-0.7.0",
   "id": "application-follow-up",
   "agents": {"reviewer": {"harness": "codex", "instructions": "Check the application receipt for missing information.", "permissions": "read-only"}},
   "mcpServers": {"applications": {"url": "https://applications.example.org/mcp"}},

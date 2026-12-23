@@ -1,12 +1,14 @@
 # 0025. A relative wait within a run
 
-**Accepted for AgSDL 0.6.0 on 2026-12-23 by Oscar Lahaie.**
+**Accepted for AgSDL 0.7.0 on 2026-12-23 by Oscar Lahaie.**
+The draft used `agsdl-0.6.0`. The final marker `agsdl-0.7.0` matches
+the distribution version. The wait rules are unchanged by this renaming.
 The sole maintainer approved the change under the
 [pre-1.0 procedure](../../GOVERNANCE.md#decisions).
 [PR 42](https://github.com/Andrologic/AgSDL/pull/42) records the review
 and conformance evidence. No outstanding objection was recorded.
 
-The [migration guide](../quickstart.md#moving-a-document-from-050-to-060)
+The [migration guide](../quickstart.md#moving-a-document-from-050-to-070)
 covers the stricter checks on join outputs and instruction lists. Existing
 documents can keep their previous contract until they need a wait.
 

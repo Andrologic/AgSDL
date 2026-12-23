@@ -37,7 +37,7 @@ def read_object(path):
 def expectations():
     cases = {}
     corpus = ROOT / "conformance"
-    for suite in (corpus, corpus / "0.5.0", corpus / "0.6.0"):
+    for suite in (corpus, corpus / "0.5.0", corpus / "0.7.0"):
         expected = read_object(suite / "expected.json")
         files = {path.stem: path for path in (suite / "cases").glob("*.json")}
         if not files or files.keys() != expected.keys():
@@ -56,7 +56,7 @@ def check_reports(path, cases):
     for name, report in reports.items():
         if not (
             isinstance(report, dict)
-            and report.get("contract") in ("agsdl-0.4.0", "agsdl-0.5.0", "agsdl-0.6.0")
+            and report.get("contract") in ("agsdl-0.4.0", "agsdl-0.5.0", "agsdl-0.7.0")
             and isinstance(report.get("valid"), bool)
             and isinstance(report.get("joins"), dict)
             and isinstance(report.get("diagnostics"), list)

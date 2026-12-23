@@ -13,9 +13,9 @@ A selection that no admissible enum member can supply gives `MESSAGE_PATH`.
 One member must contain the whole path. For a fan-out, any element can
 supply `item`.
 
-The [0.6.0 cases](0.6.0/expected.json) cover wait durations, routes,
+The [0.7.0 cases](0.7.0/expected.json) cover wait durations, routes,
 selection paths and prompts. They include rejection of `wait` under the
-two earlier markers. The [wait scenarios](0.6.0/runs/) separately check
+two earlier markers. The [wait scenarios](0.7.0/runs/) separately check
 host behavior on a [simulated clock](#replaying-waits).
 
 Each [launch](0.5.0/launches.json) names a document in `0.5.0/cases/`.
@@ -59,7 +59,7 @@ deliveries directly with the files here.
 
 Pin the AgSDL revision and both validator revisions. Use the same checkout
 for both runs. Read the original bytes of every file in `conformance/cases/`,
-`conformance/0.5.0/cases/` and `conformance/0.6.0/cases/`, including malformed
+`conformance/0.5.0/cases/` and `conformance/0.7.0/cases/`, including malformed
 inputs. Supply only the two modules under `conformance/modules/`. Disable
 host extensions.
 
@@ -77,7 +77,7 @@ with status 1 because the corpus includes invalid documents.
 reports=$(mktemp -d)
 PYTHONPATH=tooling python3 -m agsdl --json --modules conformance/modules \
   conformance/cases/*.json conformance/0.5.0/cases/*.json \
-  conformance/0.6.0/cases/*.json > "$reports/python.json" \
+  conformance/0.7.0/cases/*.json > "$reports/python.json" \
   || test "$?" -eq 1
 python3 scripts/compare-validators.py "$reports/python.json" "$OTHER_REPORTS"
 ```
@@ -100,7 +100,7 @@ implementations toward a release.
 
 | Path | Content |
 | --- | --- |
-| `cases/*.json`, `0.5.0/cases/*.json`, `0.6.0/cases/*.json` | One document per case. Some are deliberately not valid JSON. |
+| `cases/*.json`, `0.5.0/cases/*.json`, `0.7.0/cases/*.json` | One document per case. Some are deliberately not valid JSON. |
 | `expected.json` beside each `cases/` | The sorted, distinct error and warning codes for each case. Some entries also have a description. |
 | `modules/` | Two fictional harness modules, `example` and `limited`, used by the cases. |
 
@@ -141,7 +141,7 @@ scenarios.
 
 | Path | Content |
 | --- | --- |
-| `runs/*.json`, `0.6.0/runs/*.json` | One scenario per file, following the [scenario schema](../schema/run-scenario.schema.json). |
+| `runs/*.json`, `0.7.0/runs/*.json` | One scenario per file, following the [scenario schema](../schema/run-scenario.schema.json). |
 
 A scenario has a `document`, a path relative to this directory or the
 document itself, a `timeline` and an `expect`. Supply `input` for a flow
@@ -248,37 +248,37 @@ ends, and in `cancelled` if withdrawn. It needs no executor confirmation.
 | `{"hostRestart":"interrupt","lostReceipt":"followUp"}` | The named call has produced its effect. Crash before recording its result. Withhold all evidence that could settle the outcome on recovery. Check the uncertainty report and count actual invocations across the restart. |
 
 Report results separately for each host profile, including its executors
-and clock. The 0.6.0 wait suite has 18 required scenarios without a
-`requires` field. They include [concurrent wakes](0.6.0/runs/concurrent-wakes.json)
-and [composition](0.6.0/runs/wait-composition.json). A restored terminal
+and clock. The 0.7.0 wait suite has 18 required scenarios without a
+`requires` field. They include [concurrent wakes](0.7.0/runs/concurrent-wakes.json)
+and [composition](0.7.0/runs/wait-composition.json). A restored terminal
 run keeps its outcome and history.
 
 Two additional scenarios apply when the profile claims the named capability.
 
 | `requires` | Additional observation |
 | --- | --- |
-| [`resumeCall`](0.6.0/runs/concurrent-wakes-resume-call.json) | Reconnect to the original call after restart without dispatching it again. The executor keeps it available. |
-| [`resumeSession`](0.6.0/runs/wait-composition-resume-session.json) | Restore the shared agent conversation across the offline interval. |
+| [`resumeCall`](0.7.0/runs/concurrent-wakes-resume-call.json) | Reconnect to the original call after restart without dispatching it again. The executor keeps it available. |
+| [`resumeSession`](0.7.0/runs/wait-composition-resume-session.json) | Restore the shared agent conversation across the offline interval. |
 
 Report an unsupported capability separately. An interruption or a replay
 that omits the restart cannot count as a pass for that variant. For
-[a lost receipt](0.6.0/runs/lost-receipt.json), the simulated external
+[a lost receipt](0.7.0/runs/lost-receipt.json), the simulated external
 service counts effects independently of the host. A second dispatch
 fails the scenario even if the host records only one start.
 
-Also test launch refusal with the [application](0.6.0/cases/application-follow-up.json)
-on a host without durable waits, and with the [duration bounds](0.6.0/cases/duration-bounds.json)
+Also test launch refusal with the [application](0.7.0/cases/application-follow-up.json)
+on a host without durable waits, and with the [duration bounds](0.7.0/cases/duration-bounds.json)
 on a host unable to represent the requested deadline. Check for an
 explicit refusal and zero starts or effects. These checks precede any
 run. Report them separately from replay and from static diagnostics.
 
 The [six original timelines](prototypes/wait/timelines.json) have
-corresponding runs for a [late receipt](0.6.0/runs/receipt-at-five.json),
-[late review](0.6.0/runs/late-review.json),
-[review failure](0.6.0/runs/review-failure.json),
-[overdue restart](0.6.0/runs/offline-overdue.json),
-[stop before shutdown](0.6.0/runs/stop-offline.json) and
-[stop at the deadline](0.6.0/runs/stop-at-deadline.json).
+corresponding runs for a [late receipt](0.7.0/runs/receipt-at-five.json),
+[late review](0.7.0/runs/late-review.json),
+[review failure](0.7.0/runs/review-failure.json),
+[overdue restart](0.7.0/runs/offline-overdue.json),
+[stop before shutdown](0.7.0/runs/stop-offline.json) and
+[stop at the deadline](0.7.0/runs/stop-at-deadline.json).
 The repository checks the event times and expected observations against
 the originals. Only replay on a host tests execution.
 

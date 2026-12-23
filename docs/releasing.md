@@ -5,6 +5,10 @@ together. The language edition identifies the contract a host executes.
 Project and archive formats have their own markers. For example, distribution
 `v0.5.0` ships `agsdl-0.4.0`, `agsdl-project-1` and `agsdl-archive-1`.
 
+Starting with 0.7.0, match the distribution and language versions for
+each new language edition. Use patch releases for tool fixes that keep
+the same contract. Keep project, archive and module versions independent.
+
 1. Create a release branch from the latest `main`.
 2. Update the distribution and language status in `README.md`,
    `spec/README.md` and `AGENTS.md`. Add a dated section to `CHANGELOG.md`.

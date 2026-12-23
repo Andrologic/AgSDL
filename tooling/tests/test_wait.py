@@ -13,7 +13,7 @@ from agsdl.validator import RUN_INPUT_PROTOTYPE, validate_document
 
 def document(steps):
     return {
-        "contract": "agsdl-0.6.0", "id": "test", "agents": {},
+        "contract": "agsdl-0.7.0", "id": "test", "agents": {},
         "mcpServers": {"s": {"command": ["server"]}},
         "flow": {"entry": "start", "steps": steps},
     }
@@ -109,8 +109,8 @@ class WaitTest(unittest.TestCase):
         steps["delay"]["next"] = {"step": "now", "each": ["instructions"]}
         self.assert_errors(doc)
 
-    def test_instruction_shape_is_shared_only_within_one_choice_in_060(self):
-        cases = Path(__file__).resolve().parents[2] / "conformance" / "0.6.0" / "cases"
+    def test_instruction_shape_is_shared_only_within_one_choice_in_070(self):
+        cases = Path(__file__).resolve().parents[2] / "conformance" / "0.7.0" / "cases"
         doc = json.loads((cases / "wait-instructions-index.json").read_text(encoding="utf-8"))
         steps = doc["flow"]["steps"]
         routes = steps["start"]["next"]
@@ -135,11 +135,11 @@ class WaitTest(unittest.TestCase):
         for marker in ("agsdl-0.4.0", "agsdl-0.5.0", RUN_INPUT_PROTOTYPE):
             doc["contract"] = marker
             self.assert_errors(doc)
-        doc["contract"] = "agsdl-0.6.0"
+        doc["contract"] = "agsdl-0.7.0"
         self.assert_errors(doc, ("MESSAGE_PATH", "/flow/steps/start/next/split/0"))
 
     def test_join_fanout_checks_each_known_type_only_in_the_new_edition(self):
-        cases = Path(__file__).resolve().parents[2] / "conformance" / "0.6.0" / "cases"
+        cases = Path(__file__).resolve().parents[2] / "conformance" / "0.7.0" / "cases"
         doc = json.loads((cases / "wait-join-mixed-type.json").read_text(encoding="utf-8"))
         problem = ("MESSAGE_PATH", "/flow/steps/join/next/each")
         self.assert_errors(doc, problem)
@@ -150,7 +150,7 @@ class WaitTest(unittest.TestCase):
         for marker in ("agsdl-0.4.0", "agsdl-0.5.0", RUN_INPUT_PROTOTYPE):
             doc["contract"] = marker
             self.assert_errors(doc)
-        doc["contract"] = "agsdl-0.6.0"
+        doc["contract"] = "agsdl-0.7.0"
         del doc["agents"]["list"]["results"]["value"]["schema"]
         self.assert_errors(doc, problem)
         del doc["agents"]["single"]["results"]["value"]["schema"]

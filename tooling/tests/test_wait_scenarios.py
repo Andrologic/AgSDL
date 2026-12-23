@@ -13,7 +13,7 @@ from agsdl.run_input import MISSING, RunInput
 from agsdl.schemacheck import SchemaChecker
 
 CONFORMANCE = TOOLING.parent / "conformance"
-RUNS = CONFORMANCE / "0.6.0/runs"
+RUNS = CONFORMANCE / "0.7.0/runs"
 HOUR = 3_600_000
 
 

@@ -2,9 +2,11 @@
 
 Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
 
-## 0.7.0rc1 (2026-12-23)
+## 0.7.0 (2026-12-23)
 
-This unpublished candidate targets language edition `agsdl-0.6.0`.
+The distribution and language versions now match. Use `agsdl-0.7.0`.
+The unpublished `agsdl-0.6.0` marker is retired. Distribution `v0.6.0`
+continues to identify the release containing language edition 0.5.0.
 [Decision 0025](docs/decisions/0025-relative-wait.md) was accepted on 2026-12-23.
 Project and archive format 2 and the four harness modules at 2.0.0
 remain unchanged in version.
@@ -16,11 +18,11 @@ remain unchanged in version.
 - The validator checks selections against enumerated values and reports
   fan-out and join diagnostics in a reproducible order.
 
-- The AgSDL 0.6.0 [wait step](spec/flow.md#wait) delays a path
+- The AgSDL 0.7.0 [wait step](spec/flow.md#wait) delays a path
   within a run. The reader, renderer and project format 2 recognize this
   edition. The 0.4.0 and 0.5.0 readers still reject waits. Hosts must check
   their ability to preserve waits before launching a document.
-- [Migrating to 0.6.0](docs/quickstart.md#moving-a-document-from-050-to-060)
+- [Migrating to 0.7.0](docs/quickstart.md#moving-a-document-from-050-to-070)
   changes validation even without a wait. A fan-out through a join checks
   every known producer type. Targets on the same choice agree on whether
   instructions are a list. These two changes apply only to the new edition.

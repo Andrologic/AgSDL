@@ -10,7 +10,7 @@ exist, that the host grants the permissions, or that the flow terminates.
 1. **Parse**: the input is JSON as required by
    [Document](document.md#json-input).
 2. **Shape**: the document matches the schema for its contract.
-   The [current schema](../schema/agsdl.schema.json) describes AgSDL 0.6.0. The bundled
+   The [current schema](../schema/agsdl.schema.json) describes AgSDL 0.7.0. The bundled
    [0.5](../schema/agsdl-0.5.schema.json) and [0.4](../schema/agsdl-0.4.schema.json)
    schemas keep their published meanings.
    A shape failure stops the checks.

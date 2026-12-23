@@ -19,7 +19,7 @@ class CompareValidatorsTests(unittest.TestCase):
     def setUpClass(cls):
         names = [
             path.relative_to(ROOT).as_posix()
-            for suite in ("conformance", "conformance/0.5.0", "conformance/0.6.0")
+            for suite in ("conformance", "conformance/0.5.0", "conformance/0.7.0")
             for path in (ROOT / suite / "cases").glob("*.json")
         ]
         result = subprocess.run(

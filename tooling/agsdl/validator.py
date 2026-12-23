@@ -15,7 +15,7 @@ from .input_schema import PROTOTYPE_CONTRACT as RUN_INPUT_PROTOTYPE, check_input
 from .permissions import command_prefix, covers_all, effect_for, effects_in_use, normalize, outside, shell_denied
 from .schemacheck import SchemaChecker, pointer
 
-CONTRACT = "agsdl-0.6.0"
+CONTRACT = "agsdl-0.7.0"
 INPUT_CONTRACT = "agsdl-0.5.0"
 LEGACY_CONTRACT = "agsdl-0.4.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
