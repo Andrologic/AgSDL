@@ -1,7 +1,7 @@
 # Flow
 
 A flow moves work between agents. Each step either **works** (an agent, a
-call, an approval, a composition) or **routes** (a join). Routes carry
+call, a wait, an approval, a composition) or **routes** (a join). Routes carry
 messages from one step to the next.
 
 ```json
@@ -20,7 +20,7 @@ messages from one step to the next.
 
 | Field | Content |
 | --- | --- |
-| `entry` | The first step. It cannot be a join. |
+| `entry` | The first step. It cannot be a join or a wait. |
 | `steps` | The steps, by name. |
 | `input` | Optional [declared run input](#declared-run-input) value schema. |
 | `onError` | Optional. The default error route of the flow. See [Failures](#failures). |
@@ -67,6 +67,7 @@ value cannot be read at runtime, the step that would receive it fails with
 | --- | --- | --- |
 | [`agent`](#agent) | work | Gives a mission to an agent instance. |
 | [`call`](#call) | work | Runs a command or an MCP tool, without a model. |
+| [`wait`](#wait) | work | Delays a path without occupying an agent. |
 | [`approval`](#approval) | work | Asks a person to choose how the flow continues. |
 | [`compose`](#compositions) | work | Runs a composition. |
 | [`join`](#joins) | route | Waits for parallel branches. |
@@ -162,7 +163,9 @@ target starts once per element, at once, in list order: a **fan-out**.
   each element is a mission instead: it is the prompt of the default message
   of its path, and an explicit message can select it with
   `"prompt": { "from": ["item"] }`. The other targets of that route cannot use
-  the instructions as one prompt (`MESSAGE_PATH`).
+  the instructions as one prompt (`MESSAGE_PATH`). This restriction also
+  applies when the fan-out or another target is reached through normal
+  wait routes on the same choice.
 - `concurrency`, a positive integer, is the most paths of this fan-out that
   run at once. Elements start in list order as paths end. Without it, the
   document sets no limit. Like permissions, it is a ceiling: a host MAY run
@@ -185,8 +188,8 @@ target starts once per element, at once, in list order: a **fan-out**.
   the result's [schema](agents.md#value-schemas): the agent's submission is
   then corrected before the flow goes on. To route "nothing to do" elsewhere,
   give the agent a choice for it.
-- `each` targets an agent, an approval or a compose step. A call or a join
-  receives no message, so it cannot tell elements apart (`ROUTES`).
+- `each` targets an agent, an approval or a compose step. A call, wait or join
+  takes no explicit message, so it cannot tell elements apart (`ROUTES`).
 - Each start is a visit of the steps it reaches: with 30 elements, `fix`
   starts 30 times toward its `maxVisits`. An element that never starts is
   not a visit. Validators warn when a step in the paths of a fan-out has a
@@ -262,6 +265,7 @@ When a route has no `message`, the target receives the **default message**:
 | Join | One resource per branch, under the branch name, with the branch output. No prompt. |
 | Approval | The message it received, plus an entry in `comments` when the person wrote one. |
 | Composition | The default message of the body step that left the composition. |
+| Wait | The default message of the source carried through the wait. |
 | Error route | `resources.error` with the [error](#failures). |
 
 An explicit `message` replaces the default message entirely. A prompt
@@ -271,7 +275,7 @@ crosses a join by itself, or `["item"]` in a
 [fan-out over instructions](#fan-out).
 
 A message can target an agent, an approval or a composition. A message on a
-route to a call or a join is an error: they have nothing to deliver it to.
+route to a call, wait or join is an error.
 
 Validators check that each selection path exists in the declared output of
 the step it reads from, as far as declarations allow. A path that
@@ -294,7 +298,9 @@ The receiving agent's standing `instructions` apply above any prompt.
 A route **brings a prompt** when its explicit `message` has one, when it leaves
 an instructing agent without an explicit `message`, or when it leaves an
 approval that at least one route reaches and every route that reaches it brings
-a prompt. When some routes to an agent step bring a prompt and others do not,
+a prompt. For routes through waits, apply this test to each possible
+incoming producer. A wait does not grant instruction authority. When some
+routes to an agent step bring a prompt and others do not,
 the step MUST have a default `prompt` (`PROMPT`), so that its mission never
 depends on where the flow came from. When every route brings one, or none does,
 a default prompt is optional. The message the host delivers at entry is not a
@@ -482,6 +488,78 @@ a path like a [selection](#messages). An operand can also select
 with declared input MUST NOT use a `path` operand on its initial call,
 including an initial call reached through compositions. That activation
 has no previous output.
+
+## Wait
+
+A wait delays a path within the same run. For example, after a service
+returns an application receipt, wait two days before checking the reply.
+
+```json
+{ "type": "wait", "durationMs": 172800000, "next": "followUp" }
+```
+
+| Field | Rule |
+| --- | --- |
+| `durationMs` | Required integer from 1 through 9007199254740991, in milliseconds. |
+| `next` | Required ordinary route. An empty list ends the path. |
+| `onError` | Optional error route, for example for a visit limit. |
+
+The [common step fields](#step-types) also apply. A wait cannot be the
+entry of a flow or composition. A target naming a wait MUST NOT supply
+`message` or `each`. A wait has no instance, delivery policy or machine
+time limit. It does not start an agent, command or tool.
+
+### Activation and data
+
+Each visit creates a distinct activation. When the host commits entry to
+the wait, it MUST retain the activation, its incoming data, the routing
+state and an absolute deadline equal to that instant plus `durationMs`.
+The run stays open. An active fan-out path keeps its place under
+`concurrency`. A repeated visit starts a new delay. A restart does not.
+
+On completion, the wait takes `next` once. The previous output and its
+source pass through unchanged, even through consecutive waits. This
+includes a handled error arriving via `onError`. The outgoing route is
+normal even when the value contains an error. The wait preserves the
+default message, including any prompt, comments and fan-out item. It
+creates no instruction authority. Selections with `from`, `path` and
+`each` read the same output as before the delay. An `input` selector
+still reads the original launch snapshot.
+
+The wait remains a step in the graph. A fork that starts `wait` and
+`review` has those two branch names even when a later call on the wait
+path supplies the branch result. The ordinary [join rules](#joins)
+apply. In particular, `remaining: "stop"` withdraws a pending wake.
+With `finish` the join can continue while the waiting branch finishes
+inside itself. With `remaining: "wait"` it also waits for that branch.
+Neither mode permits a late branch to contribute to another group.
+
+### Time, cancellation and recovery
+
+The host compares the deadline with its wall clock on a common UTC
+timeline. Offline time counts. Clock corrections can advance or delay
+eligibility. A host MUST NOT continue before the deadline on that clock.
+It MAY continue later. There is no early release, recurrence or time zone
+setting. Waiting is independent of other steps' time limits.
+
+Before starting any work the host MUST reject a document if it cannot
+provide durable waits for the requested graph or represent the requested
+durations safely. It MUST report the missing capability. It MUST NOT
+silently ignore a wait or substitute a new run.
+
+The host orders the wake with committed events. A previously committed
+stop or branch cancellation wins, including at the same clock reading.
+A cancelled wait takes neither route. After a restart the host MUST
+restore an eligible wait with the original deadline and group identity
+before continuing. Apply recorded stops and reconcile effects before
+processing overdue timers. A wait alone is no reason to abandon a run.
+If other state cannot be restored safely, follow the
+[host interruption rules](#host-interruption).
+
+Concurrent wake attempts MUST authorize at most one continuation per
+activation. A lost external receipt does not authorize another send.
+If the host cannot establish what happened, it MUST disclose uncertainty
+and MUST NOT repeat the effect on that basis.
 
 ## Approval
 

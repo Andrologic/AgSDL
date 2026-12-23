@@ -15,7 +15,8 @@ from .input_schema import PROTOTYPE_CONTRACT as RUN_INPUT_PROTOTYPE, check_input
 from .permissions import command_prefix, covers_all, effect_for, effects_in_use, normalize, outside, shell_denied
 from .schemacheck import SchemaChecker, pointer
 
-CONTRACT = "agsdl-0.5.0"
+CONTRACT = "agsdl-0.6.0"
+INPUT_CONTRACT = "agsdl-0.5.0"
 LEGACY_CONTRACT = "agsdl-0.4.0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPOSITORY = HERE if os.path.isdir(os.path.join(HERE, "schema")) else os.path.dirname(os.path.dirname(HERE))
@@ -23,7 +24,7 @@ SCHEMA_DIR = os.path.join(REPOSITORY, "schema")
 MODULES_DIR = os.path.join(REPOSITORY, "harnesses")
 
 CALL_OUTCOMES = {"passed", "failed"}
-NO_MESSAGE_TYPES = {"call", "join"}
+NO_MESSAGE_TYPES = {"call", "join", "wait"}
 APPROVAL_COMMENTS = {
     "type": "array",
     "items": {
@@ -40,18 +41,21 @@ def _load_schema(name):
 
 
 DOCUMENT_SCHEMA = _load_schema("agsdl.schema.json")
+INPUT_SCHEMA_FILE = "agsdl-0.5.schema.json"
+INPUT_SCHEMA = _load_schema(INPUT_SCHEMA_FILE)
 LEGACY_SCHEMA_FILE = "agsdl-0.4.schema.json"
 MODULE_SCHEMA = _load_schema("harness-module.schema.json")
 
 
 def _prototype_schema():
-    root = deepcopy(DOCUMENT_SCHEMA.root)
+    root = deepcopy(INPUT_SCHEMA.root)
     root["properties"]["contract"]["const"] = RUN_INPUT_PROTOTYPE
     return SchemaChecker(root)
 
 
 DOCUMENT_SCHEMAS = {
     CONTRACT: DOCUMENT_SCHEMA,
+    INPUT_CONTRACT: INPUT_SCHEMA,
     LEGACY_CONTRACT: _load_schema(LEGACY_SCHEMA_FILE),
     RUN_INPUT_PROTOTYPE: _prototype_schema(),
 }
@@ -338,7 +342,7 @@ class Checker:
         entry = container["entry"]
         if entry not in steps:
             self.report.error("REFERENCE", where + ["entry"], f"no step named '{entry}'")
-        elif steps[entry]["type"] == "join":
+        elif steps[entry]["type"] in ("join", "wait"):
             self.report.error("ROUTES", where + ["entry"], f"the entry cannot be {article(steps[entry]['type'])}")
         for name, step in steps.items():
             self.check_step(name, step, where + ["steps", name], steps, parameters, outputs, composition)
@@ -642,7 +646,7 @@ class Checker:
             return "prompt" in edge.message
         if edge.kind == "error":
             return False
-        node = graph.nodes[edge.src]
+        node = graph.nodes[edge.producer]
         if node.type == "agent" and node.agent is None:
             return None
         if self.instructs(node):
@@ -657,7 +661,8 @@ class Checker:
 
     def check_missions(self, graph):
         incoming = {}
-        for edge in graph.edges:
+        deliveries = (edge for edge in graph.edges if graph.nodes[edge.dst].type in ("agent", "approval"))
+        for edge in graph.deliveries(deliveries):
             incoming.setdefault(edge.dst, []).append(edge)
         for addr, edges in incoming.items():
             node = graph.nodes[addr]
@@ -669,13 +674,16 @@ class Checker:
                 continue
             missing = [e for e, found in zip(edges, brings) if not found]
             if missing and len(missing) < len(edges):
-                sources = ", ".join(sorted({graph.nodes[e.src].name for e in missing}))
+                sources = ", ".join(sorted({graph.nodes[e.producer].name if e.producer else "flow onError"
+                                            for e in missing}))
                 self.report.error("PROMPT", node.pointer, f"step '{node.name}' receives a prompt on some routes but not from {sources}; give it a default prompt", expanded(addr))
 
     def check_selections(self, graph, infos):
         self.check_instruction_fanouts(graph)
         reported = set()
-        for edge in chain(graph.edges, graph.handler_inputs.values()):
+        routes = (edge for edge in chain(graph.edges, graph.handler_inputs.values())
+                  if edge.message or edge.each is not None or graph.nodes[edge.dst].type == "call")
+        for edge in graph.deliveries(routes):
             target = graph.nodes[edge.dst]
             if target.type == "call":
                 # An operand reads the output of the step the route leaves.
@@ -703,7 +711,7 @@ class Checker:
         if isinstance(prompt, dict) and "from" in prompt:
             path = prompt["from"]
             at = edge.pointer + ["message", "prompt", "from"]
-            source = graph.nodes.get(edge.src)
+            source = graph.nodes.get(edge.producer)
             if edge.kind == "error" or not (
                 (source.type == "agent" and path == ["instructions"])
                 or (source.type == "join" and len(path) == 3 and path[0] == "branches" and path[2] == "instructions")
@@ -737,7 +745,7 @@ class Checker:
             return self.selection_problem(graph, edge, list(edge.each) + [valueschema.EACH_ITEM] + list(path[1:]), infos, in_message=False)
         if edge.kind == "error":
             return self.error_path_problem(path)
-        node = graph.nodes[edge.src]
+        node = graph.nodes[edge.producer]
         if node.type == "agent":
             agent = self.agents.get(node.agent)
             if agent is None:
@@ -835,7 +843,11 @@ class Checker:
                     return f"'{rest[0]}' is a string" if len(rest) > 1 else None
                 if rest and rest[0] == "error":
                     if "quorum" not in node.decl and node.decl.get("failures") != "keep":
-                        return 'only a quorum or failures: "keep" keeps a failed branch'
+                        # A normal wait route can deliver a handled error as
+                        # its branch output even when failures are not kept.
+                        producers = list(self.branch_producers(graph, node, info, path[1]))
+                        if not producers or any(p.kind != "error" for p in producers):
+                            return 'only a quorum or failures: "keep" keeps a failed branch'
                     return self.error_path_problem(rest)
                 if rest:
                     for producer in self.branch_producers(graph, node, info, path[1]):
@@ -854,7 +866,7 @@ class Checker:
             if edge.dst == join.addr and edge.kind == "normal":
                 local = scope_member(edge.src, info["prefix"])
                 if local in members or local == info["origin"] == branch:
-                    yield edge
+                    yield from graph.deliveries((edge,))
 
     def branch_item_problem(self, graph, join, info, branch, rest, infos):
         """Check a path below `item` in an entry of a fan-out branch: the
@@ -867,9 +879,10 @@ class Checker:
                 continue
             if scope_member(edge.dst, info["prefix"]) != branch:
                 continue
-            reason = self.selection_problem(graph, edge, rest, infos)
-            if reason:
-                return f"branch {branch!r}: {reason}"
+            for delivery in graph.deliveries((edge,)):
+                reason = self.selection_problem(graph, delivery, rest, infos)
+                if reason:
+                    return f"branch {branch!r}: {reason}"
         return None
 
     @staticmethod
@@ -897,14 +910,17 @@ class Checker:
     def check_instruction_fanouts(self, graph):
         """A route that fans out over instructions makes them a list: none of its
         other targets can use them as one prompt."""
+        if not any(edge.each == ["instructions"] for edge in graph.edges):
+            return
         routes = {}
-        for edge in graph.edges:
-            routes.setdefault((edge.src, edge.kind, edge.key), []).append(edge)
+        consumers = (edge for edge in graph.edges if graph.nodes[edge.dst].type != "wait")
+        for edge in graph.deliveries(consumers):
+            routes.setdefault((edge.producer, edge.kind, edge.key), []).append(edge)
         for edges in routes.values():
-            if not any(e.each is not None and list(e.each) == ["instructions"] for e in edges):
+            if not any(e.each == ["instructions"] for e in edges):
                 continue
             for edge in edges:
-                if edge.each is not None and list(edge.each) == ["instructions"]:
+                if edge.each == ["instructions"]:
                     continue
                 target = graph.nodes[edge.dst]
                 if edge.message is None:
@@ -915,7 +931,7 @@ class Checker:
                     self.report.error(
                         "MESSAGE_PATH",
                         edge.pointer,
-                        f"this route fans out over the instructions of '{graph.nodes[edge.src].name}', so they are a list; '{target.name}' cannot receive them as one prompt",
+                        f"this route fans out over the instructions of '{graph.nodes[edge.producer or edge.src].name}', so they are a list; '{target.name}' cannot receive them as one prompt",
                         route_step(graph, edge),
                     )
 
@@ -952,8 +968,8 @@ class Checker:
                 problem = reason  # A route back to entry may deliver another value.
             graph.budget.spend(len(incoming[addr]) + 1)
             extra = (graph.handler_inputs[addr],) if addr in graph.handler_inputs else ()
-            for edge in chain(incoming[addr], extra):
-                source = graph.nodes.get(edge.src)
+            for edge in graph.deliveries(chain(incoming[addr], extra)):
+                source = graph.nodes.get(edge.producer)
                 if edge.message is not None:
                     use = edge.message.get("resources", {}).get(name)
                     if use is None:
@@ -1003,7 +1019,7 @@ class Checker:
         return problem
 
     def declared_kind(self, graph, edge, path, infos):
-        """The declared JSON type at a selection path, or None when it is not declared."""
+        """Return a declared type for fan-out checking, or None if unknown."""
         graph.budget.spend()
         if not path:
             return "object"
@@ -1011,7 +1027,7 @@ class Checker:
             if path == ["error", "details"]:
                 return "array"
             return "object" if len(path) == 1 else ("string" if len(path) == 2 else None)
-        node = graph.nodes[edge.src]
+        node = graph.nodes[edge.producer]
         head = path[0]
         if node.type == "agent":
             if head in ("text", "choice", "instructions"):
@@ -1069,8 +1085,13 @@ class Checker:
                 return "string" if len(rest) == 1 else None
             if rest[0] == "error":
                 return None
-            kinds = {self.declared_kind(graph, producer, rest, infos)
-                     for producer in self.branch_producers(graph, node, info, path[1])}
+            kinds = set()
+            for producer in self.branch_producers(graph, node, info, path[1]):
+                kind = self.declared_kind(graph, producer, rest, infos)
+                # Earlier editions checked only unanimous branch declarations.
+                if self.report.contract == CONTRACT and kind not in (None, "array"):
+                    return kind
+                kinds.add(kind)
             return kinds.pop() if len(kinds) == 1 else None
         return None
 

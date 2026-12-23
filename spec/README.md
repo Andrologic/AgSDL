@@ -1,8 +1,9 @@
-# AgSDL 0.5.0 specification
+# AgSDL 0.6.0 specification
 
-Status: **published 2026-12-04 in distribution v0.6.0, not stable.** The contract marker is `agsdl-0.5.0`.
-This edition retains the execution rules of [AgSDL 0.4.0](https://github.com/Andrologic/AgSDL/tree/v0.4.0)
-and adds [declared run input](flow.md#declared-run-input). Earlier
+**Draft for review. AgSDL is not stable.** The proposed contract marker is `agsdl-0.6.0`.
+This edition adds [relative waits](flow.md#wait) to
+[AgSDL 0.5.0](https://github.com/Andrologic/AgSDL/tree/v0.6.0/spec),
+the current published edition. Earlier
 published editions remain available from their tags.
 
 AgSDL describes **agents** and the **flows** that connect them. A document
@@ -39,7 +40,7 @@ share a project that uses the new language edition.
    happen inside the agent. Different missions are different agents. Agents
    share files and messages, never their conversation.
 2. **A step works or routes. A router never judges.** Agents, calls,
-   approvals and compositions do work. Routing reads only explicit,
+   approvals, waits and compositions do work. Routing reads only explicit,
    mechanical signals: an agent's declared choice, a person's choice in an
    approval, a join outcome, or a call's outcome.
 3. **The document asks, the host grants.** A document may come from anyone.

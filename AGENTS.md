@@ -2,6 +2,8 @@
 
 Distribution v0.6.0 ships the AgSDL 0.5.0 language edition with contract
 marker `agsdl-0.5.0`, project format 2 and archive format 2.
+The working tree also contains the proposed AgSDL 0.6.0 contract
+`agsdl-0.6.0`. It is not published. Keep 0.4.0 and 0.5.0 readable.
 Earlier editions remain in their tags.
 Do not describe AgSDL as stable.
 

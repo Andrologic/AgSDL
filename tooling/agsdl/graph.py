@@ -62,6 +62,7 @@ class Node:
 class Edge:
     def __init__(self, src, dst, kind, key, message, pointer, fanout=None):
         self.src = src
+        self.producer = src
         self.dst = dst
         self.kind = kind
         self.key = key
@@ -341,6 +342,39 @@ class Graph:
 
     def predecessors(self):
         return self._adjacency(reverse=True)
+
+    def deliveries(self, edges):
+        """Trace normal wait routes back to each possible incoming output.
+
+        Keep the outgoing route's target, fan-out and authored location.
+        The producer, route kind and choice key come from before the wait.
+        Error routes start a new output, even on a wait itself.
+        """
+        for edge in edges:
+            if edge.kind == "error" or self.nodes[edge.src].type != "wait":
+                yield edge
+                continue
+            incoming = self.predecessors()
+            pending = [edge.src]
+            seen = set()
+            while pending:
+                addr = pending.pop()
+                if addr in seen:
+                    continue
+                seen.add(addr)
+                self.budget.spend(len(incoming[addr]) + 1)
+                sources = incoming[addr]
+                if addr in self.handler_inputs:
+                    sources += (self.handler_inputs[addr],)
+                for source in sources:
+                    if source.kind == "normal" and self.nodes[source.src].type == "wait":
+                        pending.append(source.src)
+                    else:
+                        self.budget.spend(GRAPH_ENTRY_COST)
+                        delivery = Edge(edge.src, edge.dst, source.kind, source.key,
+                                        edge.message, edge.pointer, edge.fanout)
+                        delivery.producer = source.src
+                        yield delivery
 
     def reachable(self, start, blocked=()):
         succ = self.successors()

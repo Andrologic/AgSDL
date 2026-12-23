@@ -95,6 +95,7 @@ class RunScenarioTest(unittest.TestCase):
     def test_scenarios_are_consistent(self):
         modules = load_modules(os.path.join(CONFORMANCE, "modules"))
         paths = sorted(glob.glob(os.path.join(CONFORMANCE, "runs", "*.json")))
+        paths.extend(sorted(glob.glob(os.path.join(CONFORMANCE, "0.6.0", "runs", "*.json"))))
         self.assertTrue(paths)
         for path in paths:
             with self.subTest(scenario=os.path.basename(path)):

@@ -1,6 +1,6 @@
 # Tooling
 
-The reference validator and Mermaid renderer read AgSDL 0.4.0 and 0.5.0. They need
+The reference validator and Mermaid renderer read AgSDL 0.4.0, 0.5.0 and the 0.6.0 draft. They need
 Python 3.9 or newer and its standard library only. They read documents; they
 never run agents, calls or flows.
 

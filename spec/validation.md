@@ -10,11 +10,22 @@ exist, that the host grants the permissions, or that the flow terminates.
 1. **Parse**: the input is JSON as required by
    [Document](document.md#json-input).
 2. **Shape**: the document matches the schema for its contract.
-   The [current schema](../schema/agsdl.schema.json) describes AgSDL 0.5.0.
+   The [current schema](../schema/agsdl.schema.json) describes the AgSDL 0.6.0 draft. The bundled
+   [0.5](../schema/agsdl-0.5.schema.json) and [0.4](../schema/agsdl-0.4.schema.json)
+   schemas keep their published meanings.
    A shape failure stops the checks.
 3. **Semantics**: references, routes, messages, joins, compositions,
    permissions.
 4. **Harnesses**: each agent against its harness module.
+
+### Waits
+
+A validator MUST carry the possible output sources through chains of
+[waits](flow.md#wait), including cycles. Check selections, prompt sources
+and fan-out paths against every possible source, including error routes.
+A wait has no output schema of its own. An unsupported host is a launch
+restriction, not a document error. A harness module makes no claim about
+the host clock or storage.
 
 ## Report
 
@@ -62,7 +73,7 @@ A report is a JSON object:
 | `SHAPE` | The document does not match the schema or the contract marker. |
 | `REFERENCE` | A name refers to nothing: agent, step, content, skill, MCP server, composition, parameter, output, choice. |
 | `DUPLICATE` | A target appears twice in one route. |
-| `ROUTES` | A route does not fit its step: wrong outcome keys, an empty choice map on an agent or approval, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, an entry that is a join. |
+| `ROUTES` | A route does not fit its step: wrong outcome keys, an empty choice map on an agent or approval, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, a flow or composition entry that is a join or a wait. |
 | `UNREACHABLE` | A step cannot be reached from the entry, or from the flow's `onError`. |
 | `MESSAGE_PATH` | A path cannot be read from its declared source, a run input selector or initial call operand violates the [run input rules](flow.md#declared-run-input), a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a route fans out over instructions while another of its targets uses them as one prompt. |
 | `PROMPT` | An agent step receives a prompt on some routes but not on others, and has no default prompt. |

@@ -3,7 +3,8 @@
 Start with the [Argentic examples](argentic/README.md) to run AgSDL 0.5.0
 without editing a document. The first example needs no model provider.
 
-Of the documents in this directory, [venue input](venue-input.json) uses
+The [delayed check](delayed-check.json) uses the 0.6.0 draft.
+Among published editions, [venue input](venue-input.json) uses
 AgSDL 0.5.0 and the other top-level files use AgSDL 0.4.0. Validate them
 and the two project folders from `tooling/`.
 
@@ -21,6 +22,7 @@ shows how to adapt a two-agent flow for standalone Argentic.
 | You want to | Read |
 | --- | --- |
 | Try human approvals, revise a draft or check another agent's work | [Run the Argentic examples](argentic/README.md) |
+| Check replies two days after sending, in parallel with a review | [Delayed check](delayed-check.json) and the [wait rules](../spec/flow.md#wait) |
 | Validate a launch value and reuse it after a review | [venue-input](venue-input.json) and its [walkthrough](../docs/run-input.md) |
 | Send work back and forth until a reviewer is satisfied | [write-and-review](write-and-review.json) |
 | Get several independent opinions and decide by vote | [parallel-review](parallel-review.json) |

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Andrologic/AgSDL/v0.4.0/schema/run-scenario.schema.json",
-  "title": "AgSDL 0.4.0 run scenario",
+  "$id": "https://raw.githubusercontent.com/Andrologic/AgSDL/v0.7.0/schema/run-scenario.schema.json",
+  "title": "AgSDL run scenario",
   "description": "A scripted run of a document and what a host must do in it. See conformance/README.md.",
   "type": "object",
   "required": [
@@ -40,6 +40,9 @@
     },
     "expect": {
       "$ref": "#/$defs/expect"
+    },
+    "input": {
+      "description": "The launch value for a flow with declared input."
     }
   },
   "$defs": {
@@ -121,10 +124,25 @@
           "additionalProperties": false,
           "properties": {
             "elapse": {
-              "description": "Milliseconds pass, for every work running or waiting for a person. Each time limit counts them as the specification says.",
+              "description": "Advance the online clock in milliseconds, processing deadlines as they fall due.",
               "type": "integer",
               "minimum": 1
+            },
+            "beforeWake": {
+              "const": "stopRun",
+              "description": "Commit a stop at the endpoint before processing a wait due then."
+            },
+            "wakeAttempts": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "Race this many attempts to wake the same activation at the endpoint."
             }
+          },
+          "not": {
+            "required": [
+              "beforeWake",
+              "wakeAttempts"
+            ]
           }
         },
         {
@@ -168,6 +186,28 @@
                 "stop-only",
                 "interrupt"
               ]
+            },
+            "offlineMs": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Time elapsed with the host down before this restart."
+            },
+            "lostReceipt": {
+              "description": "The call had its effect before shutdown but the host cannot establish whether it completed.",
+              "$ref": "#/$defs/address"
+            }
+          },
+          "not": {
+            "required": [
+              "lostReceipt"
+            ],
+            "properties": {
+              "hostRestart": {
+                "enum": [
+                  "resume",
+                  "stop-only"
+                ]
+              }
             }
           }
         },
@@ -413,6 +453,11 @@
               },
               "branches": {
                 "type": "object"
+              },
+              "atMs": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Milliseconds since run start, including downtime."
               }
             }
           }
@@ -471,6 +516,39 @@
               }
             }
           }
+        },
+        "calls": {
+          "description": "Every MCP invocation, including the resolved arguments and dispatch time.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "step",
+              "atMs",
+              "arguments"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "step": {
+                "$ref": "#/$defs/address"
+              },
+              "atMs": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Milliseconds since run start, including downtime."
+              },
+              "arguments": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "uncertain": {
+          "type": "array",
+          "description": "All works whose effects the host reports as uncertain.",
+          "items": {
+            "$ref": "#/$defs/workRef"
+          }
         }
       }
     },
@@ -498,5 +576,11 @@
         "interrupted"
       ]
     }
+  },
+  "not": {
+    "required": [
+      "entry",
+      "input"
+    ]
   }
 }

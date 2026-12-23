@@ -1,6 +1,6 @@
 """A small JSON Schema checker for the keywords the AgSDL schemas use.
 
-It supports: $ref (local or explicitly supplied schemas), type, const, enum, pattern, minLength, minimum,
+It supports: $ref (local or explicitly supplied schemas), type, const, enum, pattern, minLength, minimum, maximum,
 minItems, maxItems, uniqueItems, prefixItems, items, properties, required,
 additionalProperties, propertyNames, oneOf, anyOf and not. Annotations are
 ignored. It is not a general JSON Schema implementation.
@@ -114,6 +114,8 @@ class SchemaChecker:
                 errors.append((pointer(path), f"{value!r} does not match {shown}"))
         if is_number(value) and "minimum" in schema and value < schema["minimum"]:
             errors.append((pointer(path), f"expected at least {schema['minimum']}"))
+        if is_number(value) and "maximum" in schema and value > schema["maximum"]:
+            errors.append((pointer(path), f"expected at most {schema['maximum']}"))
         if isinstance(value, list):
             self._check_array(value, schema, path, errors)
         if isinstance(value, dict):
@@ -131,6 +133,13 @@ class SchemaChecker:
             results = [self._try(value, option, path) for option in schema["oneOf"]]
             passing = sum(1 for r in results if not r)
             if passing == 0:
+                # Keep published diagnostic locations. For waits, report
+                # missing fields against the wait shape, not a shorter step.
+                if isinstance(value, dict) and value.get("type") == "wait":
+                    for option, failures in zip(schema["oneOf"], results):
+                        if option == {"$ref": "#/$defs/waitStep"}:
+                            errors.extend(failures)
+                            return
                 errors.extend(_best(results))
             elif passing > 1:
                 errors.append((pointer(path), "the value matches several alternatives"))

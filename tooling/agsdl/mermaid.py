@@ -29,7 +29,10 @@ def render(steps, entry, on_error=None):
     lines = ["flowchart LR", '  start(( )) --> ' + ids[entry]]
     for name, step in steps.items():
         opening, closing = SHAPES.get(step["type"], ('["', '"]'))
-        lines.append(f"  {ids[name]}{opening}{label(step.get('title', name))}{closing}")
+        title = step.get("title", name)
+        if step["type"] == "wait":
+            title += f" (wait {step['durationMs']} ms)"
+        lines.append(f"  {ids[name]}{opening}{label(title)}{closing}")
     # The flow's onError: failures not handled elsewhere start there.
     for tkind, target, _, _ in route_targets(on_error, []) if on_error is not None else []:
         if tkind == "step" and target in ids:

@@ -1,7 +1,6 @@
 # Open questions
 
-These questions are not settled in AgSDL 0.5.0. Nothing in this page is a
-requirement.
+These questions remain open in the 0.6.0 draft. This page sets no requirements.
 
 ## Declared call outcomes
 

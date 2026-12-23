@@ -127,6 +127,15 @@ flowchart LR
 The renderer draws the authored steps and routes. A choice whose route is
 empty leads to the end.
 
+## Previewing an in-run delay
+
+The [delayed check](../examples/delayed-check.json) uses the 0.6.0 draft.
+From `tooling/`, run `python3 -m agsdl ../examples/delayed-check.json`.
+This validates the document without starting a timer or contacting the
+illustrative MCP server. The published 0.5.0 schema above does not
+describe this draft. Use the [local schema](../schema/agsdl.schema.json)
+for draft documents and a host that supports [durable waits](../spec/flow.md#wait).
+
 ## Choosing a host
 
 To run a complete AgSDL 0.5.0 document right away, try the

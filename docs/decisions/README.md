@@ -16,6 +16,7 @@ rejected. The specification states the rules; these records explain them.
 | [0022](0022-portable-archives.md) | A portable snapshot carries editable files and optional Git ancestry. |
 | [0023](0023-versioned-host-presentation.md) | The project manifest selects host presentation files that travel with each version. |
 | [0024](0024-declared-run-input.md) | A flow can declare a typed value at launch and read the accepted snapshot throughout the run. |
+| [0025](0025-relative-wait.md) | Proposed relative waits preserve an existing run, its output and its join across a delay. |
 
 Records 0001 to 0013 concern editions 0.0.1 to 0.2.0. They are available from
 the [`v0.2.0`](https://github.com/Andrologic/AgSDL/tree/v0.2.0/docs/decisions) tag.

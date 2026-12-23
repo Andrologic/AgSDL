@@ -6,7 +6,7 @@ A document is a JSON object:
 
 ```json
 {
-  "contract": "agsdl-0.5.0",
+  "contract": "agsdl-0.6.0",
   "id": "code-review",
   "title": "Code review",
   "agents": { "...": {} },
@@ -16,8 +16,8 @@ A document is a JSON object:
 
 | Field | Required | Content |
 | --- | --- | --- |
-| `$schema` | no | The URI of a JSON Schema, for editors, such as the [document schema](https://raw.githubusercontent.com/Andrologic/AgSDL/v0.6.0/schema/agsdl.schema.json). It has no effect on behavior. |
-| `contract` | yes | Exactly `agsdl-0.5.0`. |
+| `$schema` | no | The URI of a JSON Schema, for editors, such as the [draft document schema](../schema/agsdl.schema.json). It has no effect on behavior. |
+| `contract` | yes | Exactly `agsdl-0.6.0`. |
 | `id` | yes | Document identifier, a [name](#names). |
 | `title`, `description` | no | Text for people. They have no effect on behavior. |
 | `content` | no | Named content sources, reused through `ref`. |

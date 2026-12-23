@@ -4,6 +4,11 @@ Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
 
 ## Unreleased
 
+- The proposed AgSDL 0.6.0 [wait step](spec/flow.md#wait) delays a path
+  within a run. The reader, renderer and project format 2 recognize this
+  draft. The 0.4.0 and 0.5.0 readers still reject waits. Hosts must check
+  their ability to preserve waits before launching a document.
+
 - Three [AgSDL 0.5.0 examples](examples/argentic/README.md) run on the
   standalone Argentic host. They cover human review, revisions and a
   fact check by a second agent.

@@ -35,7 +35,7 @@ def codes(report, severity):
 class ConformanceTest(unittest.TestCase):
     def test_cases_match_expectations(self):
         modules = load_modules(os.path.join(CONFORMANCE, "modules"))
-        for directory in (CONFORMANCE, os.path.join(CONFORMANCE, "0.5.0")):
+        for directory in (CONFORMANCE, os.path.join(CONFORMANCE, "0.5.0"), os.path.join(CONFORMANCE, "0.6.0")):
             self.check_cases(directory, modules)
 
     def check_cases(self, directory, modules):

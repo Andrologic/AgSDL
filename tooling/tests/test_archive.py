@@ -297,6 +297,42 @@ class ArchiveTest(unittest.TestCase):
                              check=True, capture_output=True)
         self.assertEqual(old.stdout, prototype)
 
+    @unittest.skipUnless(shutil.which("git"), "Git is required for history")
+    def test_wait_project_preserves_the_pre_wait_revision(self):
+        project = self.base / "wait"
+        project.mkdir()
+        manifest = project / "agsdl.json"
+        flow = project / "flow.json"
+        document = json.loads((TOOLING.parent / "examples/delayed-check.json").read_bytes())
+        steps = document.pop("flow")
+        document.update(projectFormat="agsdl-project-2", flow={"file": "flow.json"})
+        manifest.write_text(json.dumps({**document, "contract": "agsdl-0.5.0"}), encoding="utf-8")
+        flow.write_text(json.dumps(steps), encoding="utf-8")
+        self.assertFalse(validate_path(project).valid)
+        previous = json.loads(flow.read_bytes())
+        del previous["steps"]["wait"]
+        previous["steps"]["send"]["next"] = ["followUp", "review"]
+        flow.write_text(json.dumps(previous), encoding="utf-8")
+        store = self.base / "wait.bundle"
+        first = self.cli("version", project, store, "-m", "Immediate check").stdout.strip()
+        original = {file.name: file.read_bytes() for file in (manifest, flow)}
+        manifest.write_text(json.dumps(document), encoding="utf-8")
+        flow.write_text(json.dumps(steps), encoding="utf-8")
+        self.cli("version", project, store, "-m", "Delay check")
+        for history in (False, True):
+            target = self.base / ("history" if history else "snapshot")
+            output = target.with_suffix(".agsdl")
+            self.cli("pack", project, output, *(["--history", store] if history else []))
+            self.cli("unpack", output, target, *(["--with-history"] if history else []))
+            for file in (manifest, flow):
+                self.assertEqual((target / file.name).read_bytes(), file.read_bytes())
+        clone = self.base / "clone"
+        subprocess.run(["git", "clone", "-b", "versions", str(target / ".agsdl-history.bundle"),
+                        str(clone)], check=True, capture_output=True)
+        for name, data in original.items():
+            self.assertEqual(subprocess.check_output(
+                ["git", "-C", str(clone), "show", f"{first}:{name}"]), data)
+
     def test_project_2_without_presentation_can_use_hosts_as_input(self):
         project = shutil.copytree(PRESENTATION_PROJECT, self.base / "presentation")
         manifest_path = project / "agsdl.json"
