@@ -1,0 +1,9 @@
+# Keep these review requests aligned with GOVERNANCE.md.
+/harnesses/claude-code/ @OscarLahaie
+/harnesses/codex/       @OscarLahaie
+/harnesses/opencode/    @OscarLahaie
+/harnesses/pi/          @OscarLahaie
+/harnesses/README.md    @OscarLahaie
+/docs/releasing.md      @OscarLahaie
+/CHANGELOG.md           @OscarLahaie
+/pyproject.toml         @OscarLahaie

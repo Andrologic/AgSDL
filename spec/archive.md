@@ -95,6 +95,9 @@ snapshot and carries no history. A new export uses archive format 2,
 including when it preserves a prototype snapshot or an ancestor with a
 prototype manifest. The accepted value of a particular run belongs to the
 host's run state. The portable archive carries the declaration.
+The same separation applies to waits in a format 2 project. A snapshot
+carries the declared duration. It does not carry a pending timer or give
+the importer authority to continue a run.
 
 For reproducible snapshot exports, the reference tool sorts the entries,
 uses a fixed ZIP timestamp and records only the executable bit from the source

@@ -1,0 +1,97 @@
+{
+  "contract": "agsdl-0.5.0",
+  "id": "release-note-review",
+  "title": "Review one release note",
+  "agents": {
+    "writer": {
+      "harness": "codex",
+      "permissions": "read-only",
+      "instructions": "Write a one-sentence release note using only the supplied change. On revision, address the feedback in the same conversation. Submit the complete revised note.",
+      "results": {
+        "note": {
+          "required": true,
+          "mediaType": "text/plain"
+        }
+      }
+    },
+    "reviewer": {
+      "harness": "argentic",
+      "permissions": "read-only",
+      "instructions": "Compare the proposed note with the original change. Choose accept if it is faithful and clear, or revise otherwise. Submit a reason and give specific feedback for revisions.",
+      "results": {
+        "reason": {
+          "required": true,
+          "mediaType": "text/plain"
+        }
+      }
+    }
+  },
+  "flow": {
+    "entry": "write",
+    "input": {
+      "type": "object",
+      "properties": {
+        "change": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "change"
+      ],
+      "additionalProperties": false
+    },
+    "steps": {
+      "write": {
+        "type": "agent",
+        "agent": "writer",
+        "maxVisits": 3,
+        "prompt": "Draft a release note from the change in the input resource.",
+        "next": {
+          "step": "review",
+          "message": {
+            "resources": {
+              "original": {
+                "input": [
+                  "change"
+                ]
+              },
+              "note": {
+                "from": [
+                  "results",
+                  "note"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "review": {
+        "type": "agent",
+        "agent": "reviewer",
+        "instance": "new",
+        "maxVisits": 3,
+        "prompt": "Check the note against the original change.",
+        "next": {
+          "accept": [],
+          "revise": {
+            "step": "write",
+            "message": {
+              "prompt": "Revise the release note using the feedback.",
+              "resources": {
+                "input": {
+                  "input": []
+                },
+                "feedback": {
+                  "from": [
+                    "results",
+                    "reason"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

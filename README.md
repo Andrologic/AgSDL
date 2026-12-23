@@ -28,15 +28,30 @@ declared by its harness module.
 
 ## Status
 
-[Release v0.6.0](https://github.com/Andrologic/AgSDL/releases/tag/v0.6.0)
-ships AgSDL language edition 0.5.0 and format 2 for
+**AgSDL 0.7.0** is the language edition for documents with waits.
+Use `"contract": "agsdl-0.7.0"` with the matching distribution `0.7.0`.
+Project and archive formats stay at 2.
+
+The distribution version tracks the tools, schemas and specification
+shipped together. The language version tracks the rules a host executes.
+They first differed when distribution `v0.5.0` added project folders and
+portable archives while keeping the 0.4.0 language.
+
+Try the
+[delayed check](docs/quickstart.md#previewing-an-in-run-delay) and read the
+[migration notes](docs/quickstart.md#moving-a-document-from-050-to-070).
+[Decision 0025](docs/decisions/0025-relative-wait.md) records the rationale.
+
+[Release v0.7.0](https://github.com/Andrologic/AgSDL/releases/tag/v0.7.0)
+ships AgSDL language edition 0.7.0 and format 2 for
 [project folders](spec/project.md) and [portable archives](spec/archive.md).
-The tools also read AgSDL 0.4.0 documents, format 1 projects and archives,
+The tools also read AgSDL 0.4.0 and 0.5.0 documents, format 1 projects and archives,
 and existing experimental exports.
 
 | Language edition | Status |
 | --- | --- |
-| **0.5.0** | Current edition, distribution [`v0.6.0`](https://github.com/Andrologic/AgSDL/tree/v0.6.0) (2026-12-04). Adds [declared run input](spec/flow.md#declared-run-input). |
+| **0.7.0** | Current edition, distribution [`v0.7.0`](https://github.com/Andrologic/AgSDL/tree/v0.7.0). Adds [durable relative waits](spec/flow.md#wait). |
+| 0.5.0 | Previous edition, distribution [`v0.6.0`](https://github.com/Andrologic/AgSDL/tree/v0.6.0) (2026-12-04). Adds [declared run input](spec/flow.md#declared-run-input). |
 | 0.4.0 | Published edition, tag [`v0.4.0`](https://github.com/Andrologic/AgSDL/tree/v0.4.0) (2026-11-20). |
 | 0.3.0 | Previous edition, tag [`v0.3.0`](https://github.com/Andrologic/AgSDL/tree/v0.3.0) (2026-11-05). |
 
@@ -50,10 +65,10 @@ capabilities declared by each harness module.
 
 | Kind | Implementation | Status |
 | --- | --- | --- |
-| Validator | [Python reference validator](tooling/README.md) | Reads AgSDL 0.4.0 and 0.5.0. |
+| Validator | [Python reference validator](tooling/README.md) | Reads AgSDL 0.4.0, 0.5.0 and 0.7.0. |
 | Validator | [Argentic Core](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-core/README.md) | The Rust function `validate_document_json` reads AgSDL 0.3.0, 0.4.0 and 0.5.0. |
-| Renderer | [Mermaid renderer](tooling/README.md#draw), in this repository | Ships in v0.6.0 |
-| Harness modules | [Codex, Claude Code, opencode, pi](harnesses/README.md) | Version 2.0.0 targets AgSDL 0.4.0. The Python validator also uses these modules for 0.5.0. |
+| Renderer | [Mermaid renderer](tooling/README.md#draw), in this repository | Included in 0.7.0 |
+| Harness modules | [Codex, Claude Code, opencode, pi](harnesses/README.md) | Version 2.0.0 targets AgSDL 0.4.0. The Python validator also uses these modules for 0.5.0 and 0.7.0. |
 | Host | [Argentic](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix) | Accepts AgSDL 0.3.0, 0.4.0 and 0.5.0. The host profile lists the supported formats and executors for each edition. |
 
 Argentic runs AgSDL flows. Applications can embed its Rust runtime or run
@@ -68,7 +83,14 @@ lower-level engine can support calls. Check the host profile before running
 a valid document. See [conformance coverage](conformance/README.md#implementation-coverage)
 for the scope of the validator and engine tests.
 
-To list another implementation, open an issue.
+To list another implementation, open an issue. To request qualification of
+a validator pair, follow the [independence review](GOVERNANCE.md#independence-evidence).
+
+## First run
+
+Start with [change-review](examples/argentic/README.md#run-the-human-review).
+It needs two human choices at most and no model. The documents below teach
+the language. A standalone host can refuse their harnesses or step types.
 
 ## A first document
 
@@ -173,6 +195,7 @@ levels a harness accepts.
 | Know what a harness supports | [Harness modules](harnesses/README.md) |
 | Validate or draw a document | [Tooling](tooling/README.md) |
 | Test another implementation | [Conformance cases and run scenarios](conformance/README.md) |
+| Find a module maintainer, review a release or appeal a decision | [Governance](GOVERNANCE.md) |
 | Know what is still open | [Open questions](spec/open-questions.md) and [roadmap](ROADMAP.md) |
 | Contribute | [Contributing](CONTRIBUTING.md) |
 

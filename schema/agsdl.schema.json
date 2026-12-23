@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/Andrologic/AgSDL/v0.6.0/schema/agsdl.schema.json",
-  "title": "AgSDL 0.5.0 document",
+  "$id": "https://raw.githubusercontent.com/Andrologic/AgSDL/v0.7.0/schema/agsdl.schema.json",
+  "title": "AgSDL 0.7.0 document",
   "type": "object",
   "required": [
     "contract",
@@ -14,7 +14,7 @@
       "type": "string"
     },
     "contract": {
-      "const": "agsdl-0.5.0"
+      "const": "agsdl-0.7.0"
     },
     "id": {
       "$ref": "#/$defs/name"
@@ -713,6 +713,7 @@
           "enum": [
             "agent",
             "call",
+            "wait",
             "approval",
             "compose",
             "join"
@@ -725,6 +726,9 @@
         },
         {
           "$ref": "#/$defs/callStep"
+        },
+        {
+          "$ref": "#/$defs/waitStep"
         },
         {
           "$ref": "#/$defs/approvalStep"
@@ -928,6 +932,40 @@
           }
         }
       ]
+    },
+    "waitStep": {
+      "type": "object",
+      "required": [
+        "type",
+        "durationMs",
+        "next"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "wait"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "maxVisits": {
+          "$ref": "#/$defs/maxVisits"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "next": {
+          "$ref": "#/$defs/route"
+        },
+        "onError": {
+          "$ref": "#/$defs/route"
+        }
+      }
     },
     "approvalStep": {
       "type": "object",

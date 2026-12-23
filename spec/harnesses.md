@@ -95,7 +95,9 @@ Modules do not declare the other agent properties:
   through an MCP server or a tool of the harness's own.
 - `answerTimeoutMs` and `delivery.queue` rely on the host alone: it answers
   the requests it presents, and keeps waiting messages.
-- `harnessSettings` are checked against the module's `settings`.
+- If an agent supplies `harnessSettings`, even an empty object, the module
+  must declare `settings` and the object must satisfy that schema. Omitting
+  the field supplies no settings.
 
 ### Permission enforcement
 
@@ -112,11 +114,12 @@ A `deny` or `ask` declared as `sandbox` or `harness` holds for every rule of
 that action, with or without `match`, and for the presets, except for the
 `shell` patterns that a `"match": "prefix"` entry excludes, below.
 
-The `shell` entry MAY add `"match": "prefix"`: the harness matches a command
-by its leading words only. A `deny` or `ask` then holds only for a pattern
-made of words, alone or followed by ` *`, such as `git push *`; on words
-alone, it also covers them with arguments. On any other pattern, such as
-`git push * --force` or `rm*`, it is not enforced. A host
+The `shell` entry MAY add `"match": "prefix"`. A rule with no pattern or a
+pattern consisting entirely of stars, such as `*` or `**`, applies to every
+command. It needs no prefix match. For all other patterns a `deny` or `ask`
+holds only for literal leading words, alone or followed by ` *`, such as
+`git push *`. On words alone it also covers them with arguments. A pattern
+such as `* *`, `git push * --force` or `rm*` does not meet this condition. A host
 never widens an `allow` to fit the harness: what the harness cannot express,
 the host does not grant. A harness whose rules match the command text
 expresses a final ` *` with two rules: the words alone, and the words
@@ -155,6 +158,28 @@ Code that turns a document into a harness's native files (an exporter), or
 that runs an agent and connects it to a flow (an adapter), lives in the
 projects that need it, such as hosts. It is not part of the specification.
 
+### Static version ranges
+
+When an agent specifies `harnessVersion` and a module is available, a
+validator compares the request with the module's `harnessVersions`.
+It reports a `HARNESS_VERSION` warning if either expression is unrecognized,
+either range is empty, or the ranges have no common version.
+
+- A version is a triple `major.minor.patch` ordered numerically from left
+  to right. Each component has one to 18 ASCII decimal digits, without
+  leading zeros except for zero itself. These bounds apply to every
+  possible version, including those between two comparisons.
+- The entire expression `*` accepts every version. Otherwise a range is
+  one or more comparisons, all of which must hold. Each uses `<`, `<=`,
+  `=`, `>=` or `>` immediately followed by a version. Separate comparisons
+  with one or more ASCII spaces. Leading and trailing ASCII spaces around
+  comparisons are allowed. Other whitespace is unrecognized.
+- For example, `>=1.2.3 <2.0.0` contains `1.2.3`. Both `>1.2.3 <1.2.4`
+  and `>1.0.999999999999999999 <1.1.0` are empty.
+
+This comparison is independent of the warning on a property whose support
+depends on the version. Only the host checks the actual version at launch.
+
 ## Diagnostic policy
 
 Problems surface at three moments, each knowing more than the last:
@@ -177,6 +202,7 @@ The module declares support; this specification fixes the severity:
 | Value outside the module's closed vocabulary | `HARNESS_VALUE` | error | error |
 | Property `approximate` | `HARNESS_APPROXIMATE` | warning | warning |
 | Support limited to some harness versions | `HARNESS_VERSION` | warning | error or nothing, for the actual version |
+| Requested and covered ranges cannot be matched [statically](#static-version-ranges) | `HARNESS_VERSION` | warning | check the actual version |
 | `harnessSettings` violate the module schema, or the module defines no settings | `HARNESS_SETTINGS` | error | error |
 | Permission effect not enforced, or enforced only by harness rules that shell commands bypass | `HARNESS_UNSUPPORTED` | error | error |
 | No module for the harness | `HARNESS_UNVERIFIED` | warning | the host decides |

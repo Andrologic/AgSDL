@@ -339,7 +339,7 @@ Agents submit their result with a standard tool:
 | Name | `agsdl_submit_result` |
 | `results` | An object: result name to value. |
 | `choice` | One of the current step's [choices](flow.md#choices), when the step routes by choice. |
-| `instructions` | A string: the mission for the next step, when the agent [instructs](#instructing-other-agents). A list of strings, one mission per element, when the chosen route [fans out](flow.md#fan-out) over them. |
+| `instructions` | A string: the mission for the next step, when the agent [instructs](#instructing-other-agents). A list of strings, one mission per element, when the chosen route [fans out](flow.md#fan-out) over them, directly or through waits. |
 
 The host provides the tool to every agent, through MCP or natively. A harness
 module MAY use the harness's native structured output instead, if it gives the
@@ -413,6 +413,15 @@ them: when the agent's choice leads to such a route, a submission without
 `instructions` is refused, as a [correction](#corrections). Which prompt a
 step finally receives is set out in
 [The mission of a step](flow.md#the-mission-of-a-step).
+
+When checking a submission, follow normal [wait](flow.md#wait) routes
+to the first consumers of that output, through any number of waits.
+A wait itself needs no prompt. Determine whether instructions are
+required before accepting the result. If any target fans out over
+`instructions`, every target of that choice sees the same list. Otherwise,
+the instructions, when present, are a string. Apply the same rule to a
+route without a choice. Do not combine mutually exclusive choices or
+follow an error route to infer the shape of a successful result.
 
 To start several workers with different missions, the agent submits a list,
 and the route fans out over it with `"each": ["instructions"]`. Each element

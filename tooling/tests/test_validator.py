@@ -19,8 +19,9 @@ from agsdl import jsoninput, load_modules, validate_bytes, validate_document  # 
 from agsdl.permissions import command_prefix, effect_for, effects_in_use, glob_matches  # noqa: E402
 from agsdl.graph import Graph, GraphBudget, GraphLimitError, analyse_joins  # noqa: E402
 from agsdl.mermaid import render  # noqa: E402
-from agsdl.run_input import RunInput  # noqa: E402
+from agsdl.run_input import InputError, MISSING, RunInput  # noqa: E402
 from agsdl.validator import load_module  # noqa: E402
+from agsdl.versions import version_warning  # noqa: E402
 
 CONFORMANCE = os.path.join(REPOSITORY, "conformance")
 EXAMPLES = os.path.join(REPOSITORY, "examples")
@@ -34,17 +35,63 @@ def codes(report, severity):
 class ConformanceTest(unittest.TestCase):
     def test_cases_match_expectations(self):
         modules = load_modules(os.path.join(CONFORMANCE, "modules"))
-        with open(os.path.join(CONFORMANCE, "expected.json"), encoding="utf-8") as handle:
+        for directory in (CONFORMANCE, os.path.join(CONFORMANCE, "0.5.0"), os.path.join(CONFORMANCE, "0.7.0")):
+            self.check_cases(directory, modules)
+
+    def check_cases(self, directory, modules):
+        with open(os.path.join(directory, "expected.json"), encoding="utf-8") as handle:
             expected = json.load(handle)
-        files = {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(CONFORMANCE, "cases", "*.json"))}
+        files = {os.path.basename(p)[:-5] for p in glob.glob(os.path.join(directory, "cases", "*.json"))}
         self.assertEqual(files, set(expected), "every case needs an expectation, and the reverse")
         for name, expectation in expected.items():
             with self.subTest(case=name):
-                with open(os.path.join(CONFORMANCE, "cases", name + ".json"), "rb") as handle:
+                with open(os.path.join(directory, "cases", name + ".json"), "rb") as handle:
                     report = validate_bytes(handle.read(), modules)
                 self.assertEqual(codes(report, "error"), expectation["errors"])
                 self.assertEqual(codes(report, "warning"), expectation["warnings"])
                 self.assertEqual(report.valid, not expectation["errors"])
+
+    def test_comparison_documents(self):
+        directory = os.path.join(CONFORMANCE, "profiles")
+
+        def read(name):
+            with open(os.path.join(directory, name), encoding="utf-8") as handle:
+                return json.load(handle)
+
+        profiles = read("witnesses.json")
+        modules = load_modules(HARNESSES)
+        first, second = [read(name) for name in profiles["relay"]["documents"]]
+        for document in (first, second, read(profiles["approval"]["document"]), read(profiles["reject"]["document"])):
+            report = validate_document(document, modules)
+            self.assertTrue(report.valid, report.diagnostics)
+        for role, expected in (("writer", ("codex", "argentic")), ("reviewer", ("argentic", "codex"))):
+            self.assertEqual((first["agents"][role].pop("harness"), second["agents"][role].pop("harness")), expected)
+        self.assertEqual(first, second)
+        self.assertEqual(read(profiles["branchFailure"]["scenario"])["expect"]["failures"][-1]["code"], "BRANCH_FAILED")
+        rejection = profiles["reject"]
+        with self.assertRaises(InputError) as caught:
+            RunInput.accept(read(rejection["document"])["flow"], rejection["input"])
+        self.assertEqual(caught.exception.path, rejection["expect"]["path"])
+        self.assertEqual(caught.exception.code, rejection["expect"]["code"])
+
+    def test_launch_expectations(self):
+        directory = os.path.join(CONFORMANCE, "0.5.0")
+        with open(os.path.join(directory, "launches.json"), encoding="utf-8") as handle:
+            launches = json.load(handle)
+        for launch in launches:
+            with self.subTest(launch=launch):
+                with open(os.path.join(directory, "cases", launch["case"] + ".json"), "rb") as handle:
+                    flow = jsoninput.parse_bytes(handle.read())["flow"]
+                try:
+                    snapshot = RunInput.accept(flow, launch.get("input", MISSING))
+                    step = flow["steps"][flow["entry"]]
+                    arguments = snapshot.resolve_arguments(step.get("arguments", {}))
+                except InputError as error:
+                    self.assertEqual(launch["starts"], 0)
+                    self.assertEqual((error.code, error.path), (launch["code"], launch["path"]))
+                else:
+                    self.assertEqual(launch["starts"], 1)
+                    self.assertEqual(arguments, launch["arguments"])
 
 
 class ExamplesTest(unittest.TestCase):
@@ -192,6 +239,118 @@ class PermissionsTest(unittest.TestCase):
 
 
 class ReportTest(unittest.TestCase):
+    def test_range_limits_apply_to_both_sides(self):
+        largest = "999999999999999999"
+        for expression, compatible in (
+            (f">{largest}.{largest}.{largest}", False),
+            (f">0.{largest}.{largest} <1.0.0", False),
+            (f">0.{largest}.{largest} <=1.0.0", True),
+            (f"={largest}.{largest}.{largest}", True),
+            ("  >=1.0.0   <2.0.0 ", True),
+            (">=1.0.0\n<2.0.0", False),
+            ("=01.2.3", False),
+        ):
+            for left, right in ((expression, "*"), ("*", expression)):
+                self.assertEqual(version_warning(left, right) is None, compatible, (left, right))
+
+    def test_composition_routes_are_output_maps_even_with_reserved_keys(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "compose-step-key.json")) as handle:
+            doc = json.load(handle)
+        step = doc["flow"]["steps"]["x"]
+        for contract in ("agsdl-0.4.0", "agsdl-0.5.0"):
+            doc["contract"] = contract
+            for name in ("step", "output", "message"):
+                step["next"] = {name: []}
+                self.assertEqual(codes(validate_document(doc, {}), "error"), ["COMPOSITION"])
+            step["next"] = {"ok": []}
+            self.assertTrue(validate_document(doc, {}).valid)
+
+    def test_approval_preserves_possible_resource_types(self):
+        with open(os.path.join(CONFORMANCE, "cases", "approval-message.json")) as handle:
+            doc = json.load(handle)
+        steps = doc["flow"]["steps"]
+        steps["approve"]["next"]["publish"] = "confirm"
+        steps["confirm"] = {"type": "approval", "next": {"ok": "publish"}}
+        operand = steps["publish"]["arguments"]["notes"]
+        for name in ("text", "notes"):
+            operand["path"] = ["message", "resources", name, "field"]
+            self.assertEqual(codes(validate_document(doc, {}), "error"), ["MESSAGE_PATH"])
+        # A second producer really can supply that field.
+        steps["prepare"]["next"] = {"first": "approve", "second": {
+            "step": "confirm", "message": {"resources": {"notes": {"value": {"field": 1}}}}}}
+        self.assertTrue(validate_document(doc, {}).valid)
+
+    def test_approval_resources_retain_the_selected_value(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "approval-literal-path.json")) as handle:
+            doc = json.load(handle)
+        doc["content"] = {"note": {"value": {"field": 1}}}
+        doc["flow"]["input"] = {"type": "array", "items": {"type": "string"}}
+        steps = doc["flow"]["steps"]
+        resources = steps["write"]["next"]["message"]["resources"]
+        operand = steps["q"]["arguments"]["n"]
+        for use in ({"ref": "note"}, {"from": ["text"]}, {"input": [0]}):
+            resources["note"] = use
+            operand["path"] = ["message", "resources", "note", "wrong"]
+            self.assertEqual(codes(validate_document(doc, {}), "error"), ["MESSAGE_PATH"])
+            operand["path"].pop()
+            self.assertTrue(validate_document(doc, {}).valid)
+        operand["path"] = ["message", "prompt", "wrong"]
+        self.assertEqual(codes(validate_document(doc, {}), "error"), ["MESSAGE_PATH"])
+
+    def test_uncovered_error_handler_does_not_change_a_reachable_call(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "unused-error-call.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["steps"]["write"]["next"] = "q"
+        self.assertTrue(validate_document(doc, {}).valid)
+
+    def test_body_diagnostics_name_each_use_and_leave_outer_routes_local(self):
+        with open(os.path.join(CONFORMANCE, "cases", "compose-open-fork.json")) as handle:
+            doc = json.load(handle)
+        steps = doc["flow"]["steps"]
+        steps["again"] = steps["c"]
+        report = validate_document(doc, {})
+        self.assertEqual([d.get("step") for d in report.diagnostics if d["code"] == "COMPOSITION"],
+                         [["again", "fork"], ["c", "fork"]])
+        with open(os.path.join(CONFORMANCE, "cases", "compose-output-fanout.json")) as handle:
+            report = validate_document(json.load(handle), {})
+        self.assertEqual([d.get("step") for d in report.diagnostics if d["code"] == "MESSAGE_PATH"], [None])
+
+    def test_fanout_item_diagnostic_has_a_reproducible_label(self):
+        with open(os.path.join(CONFORMANCE, "cases", "fanout-item-path.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["steps"]["plan"]["next"]["fix"]["each"] = ["results"]
+        report = validate_document(doc, {})
+        problem = next(d for d in report.diagnostics if d["path"].endswith("/resources/file/from"))
+        self.assertIn("<fan-out item>", problem["message"])
+
+    def test_fanout_self_loop_is_not_a_second_branch(self):
+        with open(os.path.join(CONFORMANCE, "0.5.0", "cases", "fanout-return.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["steps"]["work"]["onError"] = ["work", "gather"]
+        report = validate_document(doc, {})
+        self.assertIn("JOIN", codes(report, "error"))
+        self.assertEqual(report.joins["gather"], {"origin": "plan", "branches": ["work"]})
+
+    def test_invalid_entry_does_not_hide_composition_joins(self):
+        with open(os.path.join(CONFORMANCE, "cases", "nested-compositions.json")) as handle:
+            doc = json.load(handle)
+        doc["flow"]["entry"] = "unknown"
+        report = validate_document(doc, {})
+        self.assertIn("REFERENCE", codes(report, "error"))
+        self.assertIn("review/check/vote", report.joins)
+
+    def test_require_verified_is_an_exit_policy(self):
+        path = os.path.join(EXAMPLES, "argentic", "fact-check.json")
+        command = [sys.executable, "-m", "agsdl", "--json", path]
+        normal = subprocess.run(command, cwd=TOOLING, capture_output=True, check=True)
+        strict = subprocess.run(command + ["--require-verified-harnesses"], cwd=TOOLING, capture_output=True)
+        self.assertEqual(strict.returncode, 1)
+        self.assertEqual(normal.stdout, strict.stdout)
+        report = json.loads(strict.stdout)
+        self.assertTrue(report["valid"])
+        self.assertIn("HARNESS_UNVERIFIED", {d["code"] for d in report["diagnostics"]})
+
+
     def test_reference_reader_rejects_unsupported_edition(self):
         # Other readers may still support this published edition.
         document = {"contract": "agsdl-0.3.0", "id": "legacy", "agents": {}}

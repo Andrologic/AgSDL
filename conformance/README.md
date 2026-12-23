@@ -4,19 +4,46 @@ Cases are documents with the diagnostics a validator must report. Run
 scenarios are scripted runs with what a host must do. They let another
 implementation check that it reads and runs the contract declared by each document.
 
-The static cases and run scenarios exercise AgSDL 0.4.0. AgSDL 0.5.0
-retains those execution rules and adds [declared run input](#declared-run-input),
-which has a separate launch fixture.
+The original cases and run scenarios exercise AgSDL 0.4.0. The
+[additional cases](0.5.0/expected.json) use the same modules and diagnostic
+rules. They cover [declared run input](#declared-run-input), closed MCP
+objects, [version ranges](../spec/harnesses.md#static-version-ranges),
+routes, approval messages and selections on both editions of agent results.
+A selection that no admissible enum member can supply gives `MESSAGE_PATH`.
+One member must contain the whole path. For a fan-out, any element can
+supply `item`.
+
+The [0.7.0 cases](0.7.0/expected.json) cover wait durations, routes,
+selection paths and prompts. They include rejection of `wait` under the
+two earlier markers. The [wait scenarios](0.7.0/runs/) separately check
+host behavior on a [simulated clock](#replaying-waits).
+
+Each [launch](0.5.0/launches.json) names a document in `0.5.0/cases/`.
+An absent `input` member means omission, distinct from JSON null. Compare
+the number of entry calls started and either their resolved arguments or
+the failure code and JSON pointer. The reference test stops at argument
+resolution. A host should count actual dispatches using a test executor.
+
+The [execution profiles](profiles/README.md) describe four checks for a
+single host. The relay uses two harnesses that exchange roles on that host.
 
 ## Implementation coverage
 
 The [Python validator](../tooling/README.md) and
 [Argentic Core](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-core/README.md)
 agree on validity and the sets of error and warning codes for all 147
-static cases in this tree, using the same two modules.
+original static cases, using the same two modules.
+
+These implementations share a lineage. Macro's
+[port notice](https://github.com/Andrologic/Macro/blob/b040c0b76d96e302f895fc23df7b7834a5c892dc/src/vendor/agsdl/NOTICE.md#L50-L53)
+identifies the Python validator as the source for its browser checker.
+Macro then [ported that checker to Rust](https://github.com/Andrologic/Macro/commit/f1567018c8b633312bdf9934b25c56ed6a515298).
+Argentic [imported the Rust crates](https://github.com/Andrologic/argentic/commit/3cdf760b88f96dbbba009ce9c460c248333f71f7).
+Their agreement provides regression evidence. A release claim of
+independence needs a [separate review](../GOVERNANCE.md#independence-evidence).
 
 With simulated executors, the [Argentic engine](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/src/engine/host/conformance/mod.rs#L1621-L1694)
-matched this tree's expectations for all 49 scenarios it replayed. Its
+matched the expected results of 49 original 0.4.0 scenarios. Its
 test driver skips [restart-resumes-run](runs/restart-resumes-run.json)
 because the engine cannot resume a running call after a host restart.
 Replay tests routing and recovery. The [standalone host profile](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix)
@@ -28,12 +55,53 @@ handles the old contract case separately, and its replay adjusts three
 steer expectations. When testing this tree, compare the reports and
 deliveries directly with the files here.
 
+## Compare validator reports
+
+Pin the AgSDL revision and both validator revisions. Use the same checkout
+for both runs. Read the original bytes of every file in `conformance/cases/`,
+`conformance/0.5.0/cases/` and `conformance/0.7.0/cases/`, including malformed
+inputs. Supply only the two modules under `conformance/modules/`. Disable
+host extensions.
+
+Collect a JSON object from each validator. Each key is the repository-relative
+path with forward slashes, such as `conformance/cases/parallel-join.json`.
+Each value is the corresponding [report](../spec/validation.md#report).
+Keep the original reports for review. An adapter may package the reports
+without changing their contents.
+
+From the repository root, produce the Python reports and compare them
+with a second set saved at `$OTHER_REPORTS`. The reference command exits
+with status 1 because the corpus includes invalid documents.
+
+```sh
+reports=$(mktemp -d)
+PYTHONPATH=tooling python3 -m agsdl --json --modules conformance/modules \
+  conformance/cases/*.json conformance/0.5.0/cases/*.json \
+  conformance/0.7.0/cases/*.json > "$reports/python.json" \
+  || test "$?" -eq 1
+python3 scripts/compare-validators.py "$reports/python.json" "$OTHER_REPORTS"
+```
+
+The [comparison command](../scripts/compare-validators.py) checks each
+validator separately against all three expectation files. A shared error fails
+both sides. It also compares the reported contracts and joins, separately
+from the [case criteria](#cases). For codes present on both sides, it lists
+different sets of JSON pointers without failing the comparison. Wording and
+diagnostic order do not affect the result.
+
+Exit status 0 means both checks passed. Status 1 reports a failed expectation
+or a contract or join difference. Status 2 indicates unusable input, including
+missing, unexpected or duplicate case keys. The command cannot establish
+which code produced the reports. Follow the
+[independence review](../GOVERNANCE.md#independence-evidence) before counting
+implementations toward a release.
+
 ## Cases
 
 | Path | Content |
 | --- | --- |
-| `cases/*.json` | One document per case. Some are deliberately not valid JSON. |
-| `expected.json` | For each case: a description, and the sorted, distinct error and warning codes. |
+| `cases/*.json`, `0.5.0/cases/*.json`, `0.7.0/cases/*.json` | One document per case. Some are deliberately not valid JSON. |
+| `expected.json` beside each `cases/` | The sorted, distinct error and warning codes for each case. Some entries also have a description. |
 | `modules/` | Two fictional harness modules, `example` and `limited`, used by the cases. |
 
 A case passes when a validator, using the modules in `modules/` only, reports
@@ -73,10 +141,11 @@ scenarios.
 
 | Path | Content |
 | --- | --- |
-| `runs/*.json` | One scenario per file, following the [scenario schema](../schema/run-scenario.schema.json). |
+| `runs/*.json`, `0.7.0/runs/*.json` | One scenario per file, following the [scenario schema](../schema/run-scenario.schema.json). |
 
 A scenario has a `document`, a path relative to this directory or the
-document itself, an optional `entry` message, a `timeline` and an `expect`.
+document itself, a `timeline` and an `expect`. Supply `input` for a flow
+with declared input. Otherwise the scenario may include an `entry` message.
 
 ### Replaying the timeline
 
@@ -89,7 +158,7 @@ specific to replay. In ordinary runs, the
 If a host cannot use the replay setup, report the affected scenario as
 not run.
 
-The host starts the run with the `entry` message, then takes the events in
+The host starts the run with the supplied input or message, then takes the events in
 order. Before each event, and after the last one, it does everything it can
 without a further event: it routes outputs, starts and cancels works, decides
 joins and answers expired requests. Then:
@@ -157,9 +226,61 @@ once its body has stopped. This fixture tests the host's handling of
 confirmation, using simulated executor events.
 
 Restart replay preserves the full run history for expectations such as
-`starts`. A host without optional resumption can report a
-`hostRestart: "resume"` scenario as not run if it has no committed stop
-to recover.
+`starts`. For the original 0.4.0 scenarios, a host without optional
+resumption can report a `hostRestart: "resume"` scenario as not run if
+it has no committed stop to recover.
+
+### Replaying waits
+
+Use an integer clock in milliseconds, starting at zero. Only `elapse`
+and `offlineMs` advance it. The fixture polls continuously while online.
+Process every deadline crossed by `elapse` at its due time, including
+the endpoint. Drain the resulting work before advancing further.
+This polling schedule makes replay deterministic. Real hosts may wake
+later. Count a wait in `starts` when activated, in `running` until it
+ends, and in `cancelled` if withdrawn. It needs no executor confirmation.
+
+| Event | Replay action |
+| --- | --- |
+| `{"hostRestart":"resume","offlineMs":1000}` | Shut down now. Advance the clock by 1000 ms with no polling, routing or executor events. Restore the original deadlines and process overdue waits on return. A restart without `offlineMs` takes no time. |
+| `{"elapse":10,"beforeWake":"stopRun"}` | Commit a stop at the endpoint before polling waits due at that instant. Earlier deadlines still fire. |
+| `{"elapse":10,"wakeAttempts":2}` | Race two wake attempts for the single activation due at the endpoint. Observe exactly one continuation. |
+| `{"hostRestart":"interrupt","lostReceipt":"followUp"}` | The named call has produced its effect. Crash before recording its result. Withhold all evidence that could settle the outcome on recovery. Check the uncertainty report and count actual invocations across the restart. |
+
+Report results separately for each host profile, including its executors
+and clock. The 0.7.0 wait suite has 18 required scenarios without a
+`requires` field. They include [concurrent wakes](0.7.0/runs/concurrent-wakes.json)
+and [composition](0.7.0/runs/wait-composition.json). A restored terminal
+run keeps its outcome and history.
+
+Two additional scenarios apply when the profile claims the named capability.
+
+| `requires` | Additional observation |
+| --- | --- |
+| [`resumeCall`](0.7.0/runs/concurrent-wakes-resume-call.json) | Reconnect to the original call after restart without dispatching it again. The executor keeps it available. |
+| [`resumeSession`](0.7.0/runs/wait-composition-resume-session.json) | Restore the shared agent conversation across the offline interval. |
+
+Report an unsupported capability separately. An interruption or a replay
+that omits the restart cannot count as a pass for that variant. For
+[a lost receipt](0.7.0/runs/lost-receipt.json), the simulated external
+service counts effects independently of the host. A second dispatch
+fails the scenario even if the host records only one start.
+
+Also test launch refusal with the [application](0.7.0/cases/application-follow-up.json)
+on a host without durable waits, and with the [duration bounds](0.7.0/cases/duration-bounds.json)
+on a host unable to represent the requested deadline. Check for an
+explicit refusal and zero starts or effects. These checks precede any
+run. Report them separately from replay and from static diagnostics.
+
+The [six original timelines](prototypes/wait/timelines.json) have
+corresponding runs for a [late receipt](0.7.0/runs/receipt-at-five.json),
+[late review](0.7.0/runs/late-review.json),
+[review failure](0.7.0/runs/review-failure.json),
+[overdue restart](0.7.0/runs/offline-overdue.json),
+[stop before shutdown](0.7.0/runs/stop-offline.json) and
+[stop at the deadline](0.7.0/runs/stop-at-deadline.json).
+The repository checks the event times and expected observations against
+the originals. Only replay on a host tests execution.
 
 ### Expectations
 
@@ -167,8 +288,10 @@ to recover.
 | --- | --- |
 | `run` | Ended the run as `"succeeded"`, `"failed"`, `"cancelled"` or `"interrupted"`. |
 | `starts` | Started exactly this many works per step. Each compose entry counts once at the compose step's address. Each body work counts at its own address, such as `review/check`. An omitted step has zero starts. A message that joins a current work with `steer` starts none. |
+| `calls` | Every MCP dispatch, with exact resolved `arguments` and `atMs` since run start including downtime. Compare as a multiset. |
+| `uncertain` | Exactly the works whose effects the host reports as uncertain, in any order. |
 | `messages` | Delivered these messages. `nth` selects a message delivered to the step named by `to`, counting from 1 in delivery order across all paths to that step. This includes `steer` messages that join a current work. `item` selects a fan-out path. `prompt`, `resources`, `element`, the message's `item`, and `comments` are what the message holds. |
-| `joins` | Made exactly these join decisions, in timeline order. `nth` selects a decision at the step named by `join`, counting from 1 in that order. |
+| `joins` | Made exactly these join decisions, in timeline order. Optional `atMs` checks the decision time on the same clock as `calls`. `nth` selects a decision at the step named by `join`, counting from 1 in that order. |
 | `failures` | Reported exactly these failures, in any order. |
 | `cancelled` | Cancelled exactly these started works under a group rule or a whole-run stop, in any order. Includes a compose step cancelled by a whole-run stop and its cancelled body works. A work that runs out of its `timeoutMs` is a failure and is omitted. |
 | `answers` | Answered these requests itself, after `answerTimeoutMs`. |

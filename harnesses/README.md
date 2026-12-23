@@ -6,6 +6,11 @@ and how it enforces permissions. The format is defined in
 [module schema](../schema/harness-module.schema.json). Modules are data: the
 validator reads them and never runs anything.
 
+Check each module's `harnessVersions`, permission mechanisms and property
+notes against the installation. A missing module gives `HARNESS_UNVERIFIED`.
+A known inability to enforce a requested `deny` or `ask` is an error. A
+module makes no observations about the host's sandbox or current grants.
+
 ## Modules
 
 | Harness | Module version | Harness versions covered |
@@ -60,6 +65,10 @@ module files give `allow` and `ask` too.
 The table is a summary. The module files are the reference.
 
 ## Updating a module
+
+The [responsibility table](../GOVERNANCE.md#responsibilities) names the
+maintainer for each module. Include the reviewer, verification date and
+versions examined in the pull request.
 
 1. Check the harness's code or documentation for the version you cover.
 2. Change `module.json`, with a source for each claim.

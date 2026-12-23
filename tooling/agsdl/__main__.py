@@ -13,6 +13,8 @@ def main(argv=None):
     parser.add_argument("documents", nargs="+", metavar="DOCUMENT")
     parser.add_argument("--json", action="store_true", help="print JSON reports")
     parser.add_argument("--modules", default=MODULES_DIR, help="directory of harness modules")
+    parser.add_argument("--require-verified-harnesses", action="store_true",
+                        help="also exit 1 if any harness has no module")
     args = parser.parse_args(argv)
     try:
         modules = load_modules(args.modules)
@@ -27,7 +29,8 @@ def main(argv=None):
         except OSError as error:
             print(f"agsdl: {error}", file=sys.stderr)
             return 2
-        if not report.valid:
+        if not report.valid or (args.require_verified_harnesses and any(
+                item["code"] == "HARNESS_UNVERIFIED" for item in report.diagnostics)):
             status = 1
         if args.json:
             reports[path] = report.as_json()

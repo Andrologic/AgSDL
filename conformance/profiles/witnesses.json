@@ -1,0 +1,33 @@
+{
+  "relay": {
+    "documents": ["codex-argentic.json", "argentic-codex.json"],
+    "input": { "change": "You can now export reports as CSV." },
+    "responses": [
+      { "step": "write", "results": { "note": "Export reports." } },
+      { "step": "review", "choice": "revise", "results": { "reason": "Mention CSV." } },
+      { "step": "write", "results": { "note": "Export reports as CSV." } },
+      { "step": "review", "choice": "accept", "results": { "reason": "Accurate." } }
+    ],
+    "expect": {
+      "run": "succeeded",
+      "starts": { "write": 2, "review": 2 },
+      "instances": { "writer": 1, "reviewer": 2 },
+      "messages": [
+        { "to": "review", "resources": { "original": "You can now export reports as CSV.", "note": "Export reports." } },
+        { "to": "write", "resources": { "input": { "change": "You can now export reports as CSV." }, "feedback": "Mention CSV." } },
+        { "to": "review", "resources": { "original": "You can now export reports as CSV.", "note": "Export reports as CSV." } }
+      ]
+    }
+  },
+  "approval": {
+    "document": "parallel-approvals.json",
+    "answers": { "open": "review", "notes": "include", "guide": "omit" },
+    "expect": { "run": "succeeded", "starts": { "open": 1, "notes": 1, "guide": 1 }, "ends": { "notes": "include", "guide": "omit" } }
+  },
+  "branchFailure": { "scenario": "../runs/join-branch-failed.json" },
+  "reject": {
+    "document": "../../examples/argentic/change-review.json",
+    "input": { "change": 42 },
+    "expect": { "code": "INPUT_INVALID", "path": "/change", "starts": {} }
+  }
+}

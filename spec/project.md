@@ -18,7 +18,9 @@ document. See the schemas for [format 1](../schema/project.schema.json) and
 
 Format 1 assembles `agsdl-0.4.0` documents and refers to the bundled
 [0.4.0 document schema](../schema/agsdl-0.4.schema.json). Format 2 also supports
-`agsdl-0.5.0`. Readers of format 2 accept existing
+`agsdl-0.5.0` and `agsdl-0.7.0`. Validate the assembled
+document against its own contract. A format 2 manifest does not enable
+`wait` in an earlier edition. Readers of format 2 accept existing
 `agsdl-project-prototype-run-input` manifests with the
 `agsdl-prototype-run-input` contract. Use format 2 and `agsdl-0.5.0` when
 authoring a new project with declared run input or explicitly updating a

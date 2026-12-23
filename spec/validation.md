@@ -1,8 +1,8 @@
 # Validation
 
 A validator checks a document without running it. A valid document is
-well-formed and consistent, and its harnesses declare support for what it
-asks. Validity does not prove that the harnesses are installed, that models
+well-formed and consistent, and known modules are checked against what the document asks.
+A missing module gives `HARNESS_UNVERIFIED` and leaves coverage unknown. Validity does not prove that the harnesses are installed, that models
 exist, that the host grants the permissions, or that the flow terminates.
 
 ## Order of checks
@@ -10,11 +10,27 @@ exist, that the host grants the permissions, or that the flow terminates.
 1. **Parse**: the input is JSON as required by
    [Document](document.md#json-input).
 2. **Shape**: the document matches the schema for its contract.
-   The [current schema](../schema/agsdl.schema.json) describes AgSDL 0.5.0.
+   The [current schema](../schema/agsdl.schema.json) describes AgSDL 0.7.0. The bundled
+   [0.5](../schema/agsdl-0.5.schema.json) and [0.4](../schema/agsdl-0.4.schema.json)
+   schemas keep their published meanings.
    A shape failure stops the checks.
 3. **Semantics**: references, routes, messages, joins, compositions,
    permissions.
 4. **Harnesses**: each agent against its harness module.
+
+### Waits
+
+A validator MUST carry the possible output sources through chains of
+[waits](flow.md#wait), including cycles. Check selections, prompt sources
+and fan-out paths against every possible source, including error routes.
+A wait has no output schema of its own. An unsupported host is a launch
+restriction, not a document error. A harness module makes no claim about
+the host clock or storage.
+
+Group consumers by the step that produced the output, route kind (normal
+or error) and choice. Check each selection against the
+[instruction shape](agents.md#instructing-other-agents) for its group.
+A shared wait can carry a list on one choice and a string on another.
 
 ## Report
 
@@ -43,10 +59,12 @@ A report is a JSON object:
 - `valid` is `false` when at least one diagnostic has severity `error`.
 - `path` is a JSON Pointer into the document. Diagnostics about a body step of
   an expanded composition also give `step`, the list of step names leading to
-  it.
+  it. Give one path per affected use. For a route on a compose step,
+  identify the step that declares the route.
 - `joins` reports the deduced origin and branches of every join in the flow.
-  Steps inside compositions are addressed by their step path joined with `/`,
-  for example `review/vote`; names cannot contain `/`.
+  The join key and `origin` use step paths joined with `/`, for example
+  `review/vote` and `review/spread`. The entries of `branches` are local
+  names such as `r1` and `r2`, as in the join output.
 - `message` is for people. Programs rely on `code`.
 
 ## Diagnostic codes
@@ -60,9 +78,9 @@ A report is a JSON object:
 | `SHAPE` | The document does not match the schema or the contract marker. |
 | `REFERENCE` | A name refers to nothing: agent, step, content, skill, MCP server, composition, parameter, output, choice. |
 | `DUPLICATE` | A target appears twice in one route. |
-| `ROUTES` | A route does not fit its step: wrong outcome keys, an approval without choices, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, an entry that is a join. |
+| `ROUTES` | A route does not fit its step: wrong outcome keys, an empty choice map on an agent or approval, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, a flow or composition entry that is a join or a wait. |
 | `UNREACHABLE` | A step cannot be reached from the entry, or from the flow's `onError`. |
-| `MESSAGE_PATH` | A path cannot be read from its declared source, a run input selector or initial call operand violates the [run input rules](flow.md#declared-run-input), a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a route fans out over instructions while another of its targets uses them as one prompt. |
+| `MESSAGE_PATH` | A path cannot be read from its declared source, a run input selector or initial call operand violates the [run input rules](flow.md#declared-run-input), a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a target uses a list of instructions as one prompt. |
 | `PROMPT` | An agent step receives a prompt on some routes but not on others, and has no default prompt. |
 | `DELIVERY` | `delivery` is used with `"instance": "new"`. |
 | `JOIN` | A join breaks a [shape rule](flow.md#shape-rules). |
@@ -79,7 +97,7 @@ A report is a JSON object:
 | Code | Condition |
 | --- | --- |
 | `HARNESS_APPROXIMATE` | The harness supports a property approximately. The module's note is given. |
-| `HARNESS_VERSION` | Support depends on the harness version. |
+| `HARNESS_VERSION` | Support depends on the harness version, or the [static range check](harnesses.md#static-version-ranges) finds no common version or cannot interpret a range. |
 | `HARNESS_UNVERIFIED` | No module is known for the agent's harness. |
 | `FANOUT_VISITS` | A step in the paths of a fan-out has a `maxVisits` below the fan-out's `max`, or has one while the fan-out has no `max`: each element is a visit. |
 | `SHARED_INSTANCE_PARALLEL` | Two steps that can run at the same time share an instance, or one step can run in several paths of a fan-out, and no step involved declares `delivery`; or a step after a join with `remaining: "finish"` shares an instance with one of its branches and does not declare `delivery: "queue"`. |
