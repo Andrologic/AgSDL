@@ -4,7 +4,7 @@
   "timeline": [
     {"work": "start", "returns": {"text": "Draft."}},
     {"work": "review/check", "returns": {"choice": "ok", "comment": "Checked."}},
-    {"hostRestart": "resume", "offlineMs": 5},
+    {"elapse": 5},
     {"running": [{"step": "end"}]},
     {"work": "end", "returns": {}}
   ],

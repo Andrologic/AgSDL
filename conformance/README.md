@@ -247,9 +247,21 @@ ends, and in `cancelled` if withdrawn. It needs no executor confirmation.
 | `{"elapse":10,"wakeAttempts":2}` | Race two wake attempts for the single activation due at the endpoint. Observe exactly one continuation. |
 | `{"hostRestart":"interrupt","lostReceipt":"followUp"}` | The named call has produced its effect. Crash before recording its result. Withhold all evidence that could settle the outcome on recovery. Check the uncertainty report and count actual invocations across the restart. |
 
-A restored terminal run keeps its outcome and history. For
-[concurrent wakes](0.6.0/runs/concurrent-wakes.json), the executor
-keeps the original call available to reconnect after restart. For
+Report results separately for each host profile, including its executors
+and clock. The 0.6.0 wait suite has 18 required scenarios without a
+`requires` field. They include [concurrent wakes](0.6.0/runs/concurrent-wakes.json)
+and [composition](0.6.0/runs/wait-composition.json). A restored terminal
+run keeps its outcome and history.
+
+Two additional scenarios apply when the profile claims the named capability.
+
+| `requires` | Additional observation |
+| --- | --- |
+| [`resumeCall`](0.6.0/runs/concurrent-wakes-resume-call.json) | Reconnect to the original call after restart without dispatching it again. The executor keeps it available. |
+| [`resumeSession`](0.6.0/runs/wait-composition-resume-session.json) | Restore the shared agent conversation across the offline interval. |
+
+Report an unsupported capability separately. An interruption or a replay
+that omits the restart cannot count as a pass for that variant. For
 [a lost receipt](0.6.0/runs/lost-receipt.json), the simulated external
 service counts effects independently of the host. A second dispatch
 fails the scenario even if the host records only one start.

@@ -16,6 +16,10 @@
       "type": "string",
       "minLength": 1
     },
+    "requires": {
+      "description": "Additional recovery capability needed to replay this scenario.",
+      "enum": ["resumeCall", "resumeSession"]
+    },
     "document": {
       "description": "A path relative to conformance/, or the document itself.",
       "oneOf": [

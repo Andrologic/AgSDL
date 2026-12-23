@@ -35,6 +35,21 @@ class WaitScenarioTest(unittest.TestCase):
             with self.subTest(event=event):
                 self.assertTrue(checker.check(event, "event"))
 
+    def test_optional_recovery_profiles(self):
+        profiles = {path.stem: load(path) for path in RUNS.glob("*.json")}
+        self.assertEqual(
+            {name: run["requires"] for name, run in profiles.items() if "requires" in run},
+            {"concurrent-wakes-resume-call": "resumeCall",
+             "wait-composition-resume-session": "resumeSession"},
+        )
+        for name, run in profiles.items():
+            if "requires" in run:
+                base = profiles[name.split("-resume-")[0]]
+                self.assertEqual(base["document"], run["document"])
+                self.assertEqual(base["expect"], run["expect"])
+                self.assertTrue(any(e.get("hostRestart") == "resume" for e in run["timeline"]))
+                self.assertFalse(any("hostRestart" in e for e in base["timeline"]))
+
     def test_observations(self):
         for path in RUNS.glob("*.json"):
             with self.subTest(scenario=path.name):

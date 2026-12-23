@@ -1,13 +1,11 @@
 {
-  "description": "Two simultaneous attempts to wake one activation admit one follow-up. A restart cannot admit another.",
+  "description": "Two simultaneous attempts to wake one activation admit one follow-up.",
   "document": "0.6.0/cases/application-follow-up.json",
   "timeline": [
     {"work": "send", "tool": {"content": {"receipt": "R-1"}}},
     {"elapse": 86400000},
     {"work": "review", "returns": {"text": "Complete."}},
     {"elapse": 86400000, "wakeAttempts": 2},
-    {"running": [{"step": "followUp"}]},
-    {"hostRestart": "resume"},
     {"running": [{"step": "followUp"}]},
     {"work": "followUp", "tool": {"content": {"status": "pending"}}}
   ],
