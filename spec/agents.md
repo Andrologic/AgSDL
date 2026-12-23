@@ -417,9 +417,11 @@ step finally receives is set out in
 When checking a submission, follow normal [wait](flow.md#wait) routes
 to the first consumers of that output, through any number of waits.
 A wait itself needs no prompt. Determine whether instructions are
-required and whether they must be a list before accepting the result.
-Do not combine mutually exclusive choices or follow an error route to
-infer the shape of a successful result.
+required before accepting the result. If any target fans out over
+`instructions`, every target of that choice sees the same list. Otherwise,
+the instructions, when present, are a string. Apply the same rule to a
+route without a choice. Do not combine mutually exclusive choices or
+follow an error route to infer the shape of a successful result.
 
 To start several workers with different missions, the agent submits a list,
 and the route fans out over it with `"each": ["instructions"]`. Each element

@@ -27,6 +27,11 @@ A wait has no output schema of its own. An unsupported host is a launch
 restriction, not a document error. A harness module makes no claim about
 the host clock or storage.
 
+Group consumers by the step that produced the output, route kind (normal
+or error) and choice. Check each selection against the
+[instruction shape](agents.md#instructing-other-agents) for its group.
+A shared wait can carry a list on one choice and a string on another.
+
 ## Report
 
 A report is a JSON object:
@@ -75,7 +80,7 @@ A report is a JSON object:
 | `DUPLICATE` | A target appears twice in one route. |
 | `ROUTES` | A route does not fit its step: wrong outcome keys, an empty choice map on an agent or approval, a message or a fan-out to a step that cannot receive one, `concurrency` or `max` without `each`, a message on an output target, an output outside a composition, a flow or composition entry that is a join or a wait. |
 | `UNREACHABLE` | A step cannot be reached from the entry, or from the flow's `onError`. |
-| `MESSAGE_PATH` | A path cannot be read from its declared source, a run input selector or initial call operand violates the [run input rules](flow.md#declared-run-input), a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a route fans out over instructions while another of its targets uses them as one prompt. |
+| `MESSAGE_PATH` | A path cannot be read from its declared source, a run input selector or initial call operand violates the [run input rules](flow.md#declared-run-input), a fan-out reads a declared value that is not a list, a selection reads `item` outside a fan-out, a prompt selects something other than instructions, or a target uses a list of instructions as one prompt. |
 | `PROMPT` | An agent step receives a prompt on some routes but not on others, and has no default prompt. |
 | `DELIVERY` | `delivery` is used with `"instance": "new"`. |
 | `JOIN` | A join breaks a [shape rule](flow.md#shape-rules). |

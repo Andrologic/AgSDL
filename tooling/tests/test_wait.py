@@ -109,6 +109,35 @@ class WaitTest(unittest.TestCase):
         steps["delay"]["next"] = {"step": "now", "each": ["instructions"]}
         self.assert_errors(doc)
 
+    def test_instruction_shape_is_shared_only_within_one_choice_in_060(self):
+        cases = Path(__file__).resolve().parents[2] / "conformance" / "0.6.0" / "cases"
+        doc = json.loads((cases / "wait-instructions-index.json").read_text(encoding="utf-8"))
+        steps = doc["flow"]["steps"]
+        routes = steps["start"]["next"]
+        routes["single"] = "delay"
+        self.assert_errors(doc, ("MESSAGE_PATH", "/flow/steps/delay/next/message/resources/first/from"))
+        del routes["single"]
+        steps["delay"]["next"] = ["delay", steps["delay"]["next"]]
+        self.assert_errors(doc)
+
+        target = steps.pop("delay")["next"][1]
+        routes["split"][0] = target
+        self.assert_errors(doc)
+        path = "/flow/steps/start/next/split/0/message/resources/first/from"
+        for marker in ("agsdl-0.4.0", "agsdl-0.5.0", RUN_INPUT_PROTOTYPE):
+            doc["contract"] = marker
+            self.assert_errors(doc, ("MESSAGE_PATH", path))
+
+        routes["split"].pop(0)
+        fanout = routes["split"][0]
+        del steps["check"]
+        fanout["message"] = {"prompt": {"from": ["instructions"]}}
+        for marker in ("agsdl-0.4.0", "agsdl-0.5.0", RUN_INPUT_PROTOTYPE):
+            doc["contract"] = marker
+            self.assert_errors(doc)
+        doc["contract"] = "agsdl-0.6.0"
+        self.assert_errors(doc, ("MESSAGE_PATH", "/flow/steps/start/next/split/0"))
+
     def test_join_fanout_checks_each_known_type_only_in_the_new_edition(self):
         cases = Path(__file__).resolve().parents[2] / "conformance" / "0.6.0" / "cases"
         doc = json.loads((cases / "wait-join-mixed-type.json").read_text(encoding="utf-8"))

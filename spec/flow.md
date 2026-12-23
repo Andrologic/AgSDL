@@ -162,9 +162,10 @@ target starts once per element, at once, in list order: a **fan-out**.
   [instructs](agents.md#instructing-other-agents), `"each": ["instructions"]`,
   each element is a mission instead: it is the prompt of the default message
   of its path, and an explicit message can select it with
-  `"prompt": { "from": ["item"] }`. The other targets of that route cannot use
-  the instructions as one prompt (`MESSAGE_PATH`). This restriction also
-  applies when the fan-out or another target is reached through normal
+  `"prompt": { "from": ["item"] }`. No target of that route, including the
+  fan-out target itself, can use the whole list as one prompt (`MESSAGE_PATH`).
+  A resource on any target can select an element by index, for example
+  `{ "from": ["instructions", 0] }`. These rules also apply through normal
   wait routes on the same choice.
 - `concurrency`, a positive integer, is the most paths of this fan-out that
   run at once. Elements start in list order as paths end. Without it, the

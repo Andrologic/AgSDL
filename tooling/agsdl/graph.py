@@ -122,6 +122,7 @@ class Graph:
         self.nodes = {}
         self.composes = {}
         self.edges = []
+        self.instruction_fanouts = set()
         self.root = None
         self.handler_inputs = {}
         self._successors = None

@@ -753,8 +753,7 @@ class Checker:
             if head == "instructions":
                 if not agent.get("instructs"):
                     return f"agent '{node.agent}' does not instruct"
-                if edge.each is not None and list(edge.each) == ["instructions"]:
-                    # A route that fans out over them receives a list of strings.
+                if self.instructions_are_list(graph, edge):
                     if len(path) > 1 and not valueschema.is_index(path[1]):
                         return "'instructions' is a list here: select one by its index"
                     return None if len(path) <= 2 else "an instruction is a string"
@@ -907,20 +906,27 @@ class Checker:
         """The max of the authored fan-out target behind an edge."""
         return edge.fanout.get("max") if edge.fanout is not None else None
 
+    @staticmethod
+    def instructions_are_list(graph, edge):
+        return (edge.each == ["instructions"] or
+                (edge.producer, edge.kind, edge.key) in graph.instruction_fanouts)
+
     def check_instruction_fanouts(self, graph):
         """A route that fans out over instructions makes them a list: none of its
-        other targets can use them as one prompt."""
+        targets can use them as one prompt."""
         if not any(edge.each == ["instructions"] for edge in graph.edges):
             return
         routes = {}
         consumers = (edge for edge in graph.edges if graph.nodes[edge.dst].type != "wait")
         for edge in graph.deliveries(consumers):
             routes.setdefault((edge.producer, edge.kind, edge.key), []).append(edge)
-        for edges in routes.values():
+        for route, edges in routes.items():
             if not any(e.each == ["instructions"] for e in edges):
                 continue
+            if self.report.contract == CONTRACT:
+                graph.instruction_fanouts.add(route)
             for edge in edges:
-                if edge.each == ["instructions"]:
+                if edge.each == ["instructions"] and (edge.message is None or self.report.contract != CONTRACT):
                     continue
                 target = graph.nodes[edge.dst]
                 if edge.message is None:
@@ -1030,6 +1036,9 @@ class Checker:
         node = graph.nodes[edge.producer]
         head = path[0]
         if node.type == "agent":
+            if (head == "instructions" and len(path) == 1 and
+                    (edge.producer, edge.kind, edge.key) in graph.instruction_fanouts):
+                return "array"
             if head in ("text", "choice", "instructions"):
                 return "string"
             agent = self.agents.get(node.agent) or {}
