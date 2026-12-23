@@ -8,6 +8,10 @@ Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
   within a run. The reader, renderer and project format 2 recognize this
   draft. The 0.4.0 and 0.5.0 readers still reject waits. Hosts must check
   their ability to preserve waits before launching a document.
+- [Migrating to the draft](docs/quickstart.md#moving-a-document-from-050-to-the-060-draft)
+  changes validation even without a wait. A fan-out through a join checks
+  every known producer type. Targets on the same choice agree on whether
+  instructions are a list. Earlier editions retain their validation rules.
 
 - Three [AgSDL 0.5.0 examples](examples/argentic/README.md) run on the
   standalone Argentic host. They cover human review, revisions and a

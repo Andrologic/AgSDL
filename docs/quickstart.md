@@ -136,6 +136,28 @@ illustrative MCP server. The published 0.5.0 schema above does not
 describe this draft. Use the [local schema](../schema/agsdl.schema.json)
 for draft documents and a host that supports [durable waits](../spec/flow.md#wait).
 
+## Moving a document from 0.5.0 to the 0.6.0 draft
+
+Keep the original file. In a copy, change `contract` to `agsdl-0.6.0`
+and point your editor at the local draft schema. Distribution v0.6.0
+contains the 0.5.0 language. Validate the copy with this checkout before
+adding a wait. Two checks affect documents even without a wait.
+
+- If `each` reads a result through a join, every known type at that path
+  must be an array. A [branch returning a string](../conformance/0.6.0/cases/wait-join-mixed-type.json)
+  now causes `MESSAGE_PATH`. Have that producer return a one-element array
+  and update its result schema, or handle the string before the join.
+- If any target uses `"each": ["instructions"]`, the instructions for that
+  choice are a list. For each worker, omit the message to use the default
+  prompt or select `"prompt": {"from": ["item"]}`. Selecting the entire list
+  as one prompt causes `MESSAGE_PATH`. A sibling can now read
+  [one instruction by index](../conformance/0.6.0/cases/wait-instructions-index.json)
+  in a resource, even through a wait. Check that the index exists at run time.
+
+Before running a copy with a wait, confirm the host can restore the deadline
+and any conversations the remaining steps need. Project and archive format 2
+carry the document. Restarting a running timer requires the host's own state.
+
 ## Choosing a host
 
 To run a complete AgSDL 0.5.0 document right away, try the
