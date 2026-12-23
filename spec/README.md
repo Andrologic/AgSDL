@@ -5,8 +5,7 @@ Distribution `0.7.0` includes this edition following
 [decision 0025](../docs/decisions/0025-relative-wait.md).
 This edition adds [relative waits](flow.md#wait) to
 [AgSDL 0.5.0](https://github.com/Andrologic/AgSDL/tree/v0.6.0/spec),
-the current published edition. Earlier
-published editions remain available from their tags.
+the previous edition. Earlier editions remain available from their tags.
 
 AgSDL describes **agents** and the **flows** that connect them. A document
 says what each agent is, what it may do, which harness runs it, and how work

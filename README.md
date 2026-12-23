@@ -42,16 +42,16 @@ Try the
 [migration notes](docs/quickstart.md#moving-a-document-from-050-to-070).
 [Decision 0025](docs/decisions/0025-relative-wait.md) records the rationale.
 
-[Release v0.6.0](https://github.com/Andrologic/AgSDL/releases/tag/v0.6.0)
-ships AgSDL language edition 0.5.0 and format 2 for
+[Release v0.7.0](https://github.com/Andrologic/AgSDL/releases/tag/v0.7.0)
+ships AgSDL language edition 0.7.0 and format 2 for
 [project folders](spec/project.md) and [portable archives](spec/archive.md).
-The tools also read AgSDL 0.4.0 documents, format 1 projects and archives,
+The tools also read AgSDL 0.4.0 and 0.5.0 documents, format 1 projects and archives,
 and existing experimental exports.
 
 | Language edition | Status |
 | --- | --- |
-| 0.7.0 | Accepted for the next distribution. Adds [durable relative waits](spec/flow.md#wait). No release tag yet. |
-| **0.5.0** | Current published edition, distribution [`v0.6.0`](https://github.com/Andrologic/AgSDL/tree/v0.6.0) (2026-12-04). Adds [declared run input](spec/flow.md#declared-run-input). |
+| **0.7.0** | Current edition, distribution [`v0.7.0`](https://github.com/Andrologic/AgSDL/tree/v0.7.0). Adds [durable relative waits](spec/flow.md#wait). |
+| 0.5.0 | Previous edition, distribution [`v0.6.0`](https://github.com/Andrologic/AgSDL/tree/v0.6.0) (2026-12-04). Adds [declared run input](spec/flow.md#declared-run-input). |
 | 0.4.0 | Published edition, tag [`v0.4.0`](https://github.com/Andrologic/AgSDL/tree/v0.4.0) (2026-11-20). |
 | 0.3.0 | Previous edition, tag [`v0.3.0`](https://github.com/Andrologic/AgSDL/tree/v0.3.0) (2026-11-05). |
 

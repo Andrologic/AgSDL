@@ -46,7 +46,7 @@ document, in any editor that reads JSON Schema:
 "$schema": "https://raw.githubusercontent.com/Andrologic/AgSDL/v0.7.0/schema/agsdl.schema.json",
 ```
 
-Until the tag is available, use the [local schema](../schema/agsdl.schema.json).
+For offline editing, use the [local schema](../schema/agsdl.schema.json).
 
 ## 2. A diagnostic
 
