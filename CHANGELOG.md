@@ -2,7 +2,19 @@
 
 Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
 
-## Unreleased
+## 0.7.0rc1 (2026-12-23)
+
+This unpublished candidate targets language edition `agsdl-0.6.0`.
+[Decision 0025](docs/decisions/0025-relative-wait.md) awaits separate review.
+Project and archive format 2 and the four harness modules at 2.0.0
+remain unchanged in version.
+
+- The installable Python package includes the validator, renderer, schemas
+  and harness modules. Use `--require-verified-harnesses` to fail a CI
+  check when a module is missing. This flag does not verify installed
+  harness versions.
+- The validator checks selections against enumerated values and reports
+  fan-out and join diagnostics in a reproducible order.
 
 - The proposed AgSDL 0.6.0 [wait step](spec/flow.md#wait) delays a path
   within a run. The reader, renderer and project format 2 recognize this
@@ -11,8 +23,10 @@ Harness modules keep their own changelogs, in `harnesses/<name>/CHANGELOG.md`.
 - [Migrating to the draft](docs/quickstart.md#moving-a-document-from-050-to-the-060-draft)
   changes validation even without a wait. A fan-out through a join checks
   every known producer type. Targets on the same choice agree on whether
-  instructions are a list. Earlier editions retain their validation rules.
-
+  instructions are a list. These two changes apply only to the new edition.
+- The [wait scenarios](conformance/README.md#replaying-waits) distinguish
+  18 required runs from optional recovery of an active call or a shared
+  conversation.
 - Three [AgSDL 0.5.0 examples](examples/argentic/README.md) run on the
   standalone Argentic host. They cover human review, revisions and a
   fact check by a second agent.

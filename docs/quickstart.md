@@ -135,6 +135,9 @@ This validates the document without starting a timer or contacting the
 illustrative MCP server. The published 0.5.0 schema above does not
 describe this draft. Use the [local schema](../schema/agsdl.schema.json)
 for draft documents and a host that supports [durable waits](../spec/flow.md#wait).
+The local schema reserves
+`https://raw.githubusercontent.com/Andrologic/AgSDL/v0.7.0/schema/agsdl.schema.json`
+for publication. The URL in step 1 applies only to the 0.5.0 examples.
 
 ## Moving a document from 0.5.0 to the 0.6.0 draft
 

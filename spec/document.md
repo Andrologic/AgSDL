@@ -27,6 +27,10 @@ A document is a JSON object:
 | `flow` | no | The flow of work. See [Flow](flow.md). |
 | `compositions` | no | Reusable flow fragments. See [Compositions](flow.md#compositions). |
 
+The proposed schema identifier for this edition is
+`https://raw.githubusercontent.com/Andrologic/AgSDL/v0.7.0/schema/agsdl.schema.json`.
+Until that tag exists, use the local schema linked above.
+
 A document without `flow` is valid: it defines agents that a host can run and
 message directly. See [Agents without a flow](flow.md#agents-without-a-flow).
 

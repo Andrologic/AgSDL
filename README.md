@@ -28,6 +28,13 @@ declared by its harness module.
 
 ## Status
 
+The local distribution candidate `0.7.0rc1` targets **AgSDL 0.6.0**.
+It keeps project and archive format 2. Try the
+[delayed check](docs/quickstart.md#previewing-an-in-run-delay) and read the
+[migration notes](docs/quickstart.md#moving-a-document-from-050-to-the-060-draft).
+[Decision 0025](docs/decisions/0025-relative-wait.md) awaits separate
+maintainer review before publication.
+
 [Release v0.6.0](https://github.com/Andrologic/AgSDL/releases/tag/v0.6.0)
 ships AgSDL language edition 0.5.0 and format 2 for
 [project folders](spec/project.md) and [portable archives](spec/archive.md).
