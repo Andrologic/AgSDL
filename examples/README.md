@@ -3,7 +3,7 @@
 Start with the [Argentic examples](argentic/README.md) to run AgSDL 0.5.0
 without editing a document. The first example needs no model provider.
 
-The [delayed check](delayed-check.json) uses the 0.6.0 draft.
+The [delayed check](delayed-check.json) uses 0.6.0.
 Among published editions, [venue input](venue-input.json) uses
 AgSDL 0.5.0 and the other top-level files use AgSDL 0.4.0. Validate them
 and the two project folders from `tooling/`.

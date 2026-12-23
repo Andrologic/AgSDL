@@ -129,20 +129,20 @@ empty leads to the end.
 
 ## Previewing an in-run delay
 
-The [delayed check](../examples/delayed-check.json) uses the 0.6.0 draft.
+The [delayed check](../examples/delayed-check.json) uses 0.6.0.
 From `tooling/`, run `python3 -m agsdl ../examples/delayed-check.json`.
 This validates the document without starting a timer or contacting the
 illustrative MCP server. The published 0.5.0 schema above does not
-describe this draft. Use the [local schema](../schema/agsdl.schema.json)
-for draft documents and a host that supports [durable waits](../spec/flow.md#wait).
+describe this edition. Use the [local schema](../schema/agsdl.schema.json)
+for 0.6.0 documents and a host that supports [durable waits](../spec/flow.md#wait).
 The local schema reserves
 `https://raw.githubusercontent.com/Andrologic/AgSDL/v0.7.0/schema/agsdl.schema.json`
 for publication. The URL in step 1 applies only to the 0.5.0 examples.
 
-## Moving a document from 0.5.0 to the 0.6.0 draft
+## Moving a document from 0.5.0 to 0.6.0
 
 Keep the original file. In a copy, change `contract` to `agsdl-0.6.0`
-and point your editor at the local draft schema. Distribution v0.6.0
+and point your editor at the local 0.6.0 schema. Distribution v0.6.0
 contains the 0.5.0 language. Validate the copy with this checkout before
 adding a wait. Two checks affect documents even without a wait.
 

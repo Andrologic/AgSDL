@@ -35,11 +35,16 @@ For a change of meaning, open an issue first. Allow time to examine effects
 on existing documents, harnesses and implementations. A maintainer other
 than the author reviews the change, migration cost and objections.
 
-If the author is the only eligible maintainer, leave the proposal open.
-Record the missing review and the questions to resolve. A new maintainer
-can take on that scope through the reviewed handover process above.
-Until a separate maintainer reviews the proposal, keep the current rule
-in force and leave the proposed change out of releases.
+Before 1.0, while the project has a single maintainer, that maintainer
+may explicitly accept a language change after two independent automated
+reviews and passing repository checks. Document the reviews, the findings
+and their resolution, the conformance evidence and the revision checked.
+Record the maintainer's own approval separately. The exception ends when
+a second maintainer joins or the project reaches 1.0, whichever comes first.
+It does not apply to validator qualification or appeals.
+
+If the required review is missing, keep the proposal open and out of
+releases. Record the missing evidence and questions to resolve.
 
 Record the decision maker, date, outcome, reasons and unresolved objections
 in the issue or pull request. If the change is deferred, say what evidence

@@ -28,12 +28,19 @@ declared by its harness module.
 
 ## Status
 
-The local distribution candidate `0.7.0rc1` targets **AgSDL 0.6.0**.
-It keeps project and archive format 2. Try the
+**AgSDL 0.6.0** is the language edition for documents with waits.
+Use `"contract": "agsdl-0.6.0"` in those documents. The distribution
+candidate to install is `0.7.0rc1`. It keeps project and archive format 2.
+
+The distribution version tracks the tools, schemas and specification
+shipped together. The language version tracks the rules a host executes.
+They first differed when distribution `v0.5.0` added project folders and
+portable archives while keeping the 0.4.0 language.
+
+Try the
 [delayed check](docs/quickstart.md#previewing-an-in-run-delay) and read the
-[migration notes](docs/quickstart.md#moving-a-document-from-050-to-the-060-draft).
-[Decision 0025](docs/decisions/0025-relative-wait.md) awaits separate
-maintainer review before publication.
+[migration notes](docs/quickstart.md#moving-a-document-from-050-to-060).
+[Decision 0025](docs/decisions/0025-relative-wait.md) records the rationale.
 
 [Release v0.6.0](https://github.com/Andrologic/AgSDL/releases/tag/v0.6.0)
 ships AgSDL language edition 0.5.0 and format 2 for
@@ -43,7 +50,7 @@ and existing experimental exports.
 
 | Language edition | Status |
 | --- | --- |
-| 0.6.0 | Draft for review. Adds [durable relative waits](spec/flow.md#wait). No release tag yet. |
+| 0.6.0 | Accepted for the next distribution. Adds [durable relative waits](spec/flow.md#wait). No release tag yet. |
 | **0.5.0** | Current published edition, distribution [`v0.6.0`](https://github.com/Andrologic/AgSDL/tree/v0.6.0) (2026-12-04). Adds [declared run input](spec/flow.md#declared-run-input). |
 | 0.4.0 | Published edition, tag [`v0.4.0`](https://github.com/Andrologic/AgSDL/tree/v0.4.0) (2026-11-20). |
 | 0.3.0 | Previous edition, tag [`v0.3.0`](https://github.com/Andrologic/AgSDL/tree/v0.3.0) (2026-11-05). |
@@ -58,10 +65,10 @@ capabilities declared by each harness module.
 
 | Kind | Implementation | Status |
 | --- | --- | --- |
-| Validator | [Python reference validator](tooling/README.md) | Reads AgSDL 0.4.0, 0.5.0 and the 0.6.0 draft. |
+| Validator | [Python reference validator](tooling/README.md) | Reads AgSDL 0.4.0, 0.5.0 and 0.6.0. |
 | Validator | [Argentic Core](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-core/README.md) | The Rust function `validate_document_json` reads AgSDL 0.3.0, 0.4.0 and 0.5.0. |
 | Renderer | [Mermaid renderer](tooling/README.md#draw), in this repository | Ships in v0.6.0 |
-| Harness modules | [Codex, Claude Code, opencode, pi](harnesses/README.md) | Version 2.0.0 targets AgSDL 0.4.0. The Python validator also uses these modules for 0.5.0 and the 0.6.0 draft. |
+| Harness modules | [Codex, Claude Code, opencode, pi](harnesses/README.md) | Version 2.0.0 targets AgSDL 0.4.0. The Python validator also uses these modules for 0.5.0 and 0.6.0. |
 | Host | [Argentic](https://github.com/Andrologic/argentic/blob/24f3e2dbd6cdde8b9a78a2aa52a1a226d4459ea2/crates/argentic-runtime/HOST.md#support-matrix) | Accepts AgSDL 0.3.0, 0.4.0 and 0.5.0. The host profile lists the supported formats and executors for each edition. |
 
 Argentic runs AgSDL flows. Applications can embed its Rust runtime or run

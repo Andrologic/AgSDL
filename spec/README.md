@@ -1,8 +1,8 @@
 # AgSDL 0.6.0 specification
 
-**Draft for review. AgSDL is not stable.** The proposed contract marker is `agsdl-0.6.0`.
-Distribution candidate `0.7.0rc1` includes this draft for review.
-[Decision 0025](../docs/decisions/0025-relative-wait.md) remains open.
+**AgSDL is not stable.** The contract marker is `agsdl-0.6.0`.
+Distribution candidate `0.7.0rc1` includes this edition following
+[decision 0025](../docs/decisions/0025-relative-wait.md).
 This edition adds [relative waits](flow.md#wait) to
 [AgSDL 0.5.0](https://github.com/Andrologic/AgSDL/tree/v0.6.0/spec),
 the current published edition. Earlier

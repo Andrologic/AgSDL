@@ -1,6 +1,6 @@
 # Open questions
 
-These questions remain open in the 0.6.0 draft. This page sets no requirements.
+These questions remain open in 0.6.0. This page sets no requirements.
 
 ## Declared call outcomes
 

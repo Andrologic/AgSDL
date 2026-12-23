@@ -1,8 +1,14 @@
 # 0025. A relative wait within a run
 
-**Proposed for AgSDL 0.6.0.** The published contract remains 0.5.0.
-The change requires review by a maintainer other than its author under
-[Governance](../../GOVERNANCE.md#decisions).
+**Accepted for AgSDL 0.6.0 on 2026-12-23 by Oscar Lahaie.**
+The sole maintainer approved the change under the
+[pre-1.0 procedure](../../GOVERNANCE.md#decisions).
+[PR 42](https://github.com/Andrologic/AgSDL/pull/42) records the review
+and conformance evidence. No outstanding objection was recorded.
+
+The [migration guide](../quickstart.md#moving-a-document-from-050-to-060)
+covers the stricter checks on join outputs and instruction lists. Existing
+documents can keep their previous contract until they need a wait.
 
 [Issue 22](https://github.com/Andrologic/AgSDL/issues/22) asks how to
 check replies two days after an application. A scheduled launch with a
@@ -15,7 +21,7 @@ output and the authority behind the default message. The host owns the
 timer. An approval would ask someone to make a decision. A command that
 sleeps would consume an executor slot and rely on a live process.
 
-The proposal uses elapsed wall time from activation. A slow send does not
+The wait uses elapsed wall time from activation. A slow send does not
 shorten the delay. A restart does not extend it. A host that lacks the
 required recovery capability can refuse the document before work starts.
 [Decision 0020](0020-run-cancellation-and-recovery.md) still governs
@@ -24,7 +30,7 @@ external service accepted an operation.
 
 Dates, recurring schedules, external events and manual early release
 would each need their own ordering and cancellation rules. They remain
-outside this proposal. No new harness property or command recovery field
+outside this edition. No new harness property or command recovery field
 is needed. Earlier readers reject the new contract. Projects and archives
 keep format 2 because the declaration travels in the document and no
 execution state travels in the snapshot.
